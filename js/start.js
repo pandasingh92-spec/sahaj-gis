@@ -29,7 +29,7 @@ const NEXT = [
 function sources() {
   const row = l => `<tr><td>${esc(l.name)}</td><td>${esc(l.src)}</td><td>${l.kind === 'bundled' || l.kind === 'nfhs' || l.kind === 'outline' ? 'Downloaded, in this app' : l.kind === 'arcgis' ? 'Live government service' : l.kind === 'vt' ? 'Live map tiles' : 'Live'}</td></tr>`;
   $('#tab-sources').innerHTML = `<h2>Where the data comes from</h2><p class="lead">Government of India data first, then open global data. Check coverage before you quote a number.</p>
-   ${C.GROUPS.map(([g, gn]) => `<h3>${esc(gn)}</h3><div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Source</th><th>How it loads</th></tr></thead><tbody>${[...C.BUNDLED, ...C.LIVE, ...C.VT, ...C.OSM, ...C.RASTERS].filter(l => l.t === g).map(row).join('')}</tbody></table></div>`).join('')}
+   ${C.GROUPS.map(([g, gn]) => `<h3>${esc(gn)}</h3><div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Source</th><th>How it loads</th></tr></thead><tbody>${[...C.BUNDLED, ...C.REF, ...C.LIVE, ...C.VT, ...C.OSM, ...C.RASTERS].filter(l => l.t === g).map(row).join('')}</tbody></table></div>`).join('')}
    <h3>Background maps</h3><p class="note">Satellite: Esri World Imagery. Streets 3D and labels: OpenFreeMap (OpenStreetMap data). Terrain: OpenTopoMap and AWS Terrain Tiles. Weather, wind and river flow: Open-Meteo (GloFAS). India's boundary: Survey of India depiction; the basemap's own country borders are hidden.</p>
    <h3>Coming next</h3><ul>${NEXT.map(n => `<li><b>${esc(n[0])}.</b> ${esc(n[1])}</li>`).join('')}</ul>
    <p class="note">Live government services are run by their publishers and can be slow or offline. A layer that says "source not answering" is usually down at the source.</p>`;
@@ -41,7 +41,7 @@ function banner(html) { const b = $('#banner'); b.innerHTML = html; b.hidden = !
 function goLive(mode) { A.NET.mode = mode; setPill(mode === 'desktop' ? 'Mac app · live' : 'Live data', 'live'); banner(''); A.reload(); }
 async function start() {
   try { const r = await A.fetchT('https://api.open-meteo.com/v1/elevation?latitude=28.61&longitude=77.21', 8000); if (r.ok) { goLive('direct'); return; } } catch (e) {}
-  A.NET.mode = 'offline'; setPill('Offline view', 'off'); A.reload();
+  A.NET.mode = 'offline'; setPill('Offline view', 'off'); A.seed(['ref_cities', 'ref_rivers', 'ref_rail', 'ref_roads', 'ref_air', 'states', 'nfhs', 'hospital', 'school', 'phc']); A.reload();
   const use = window.claude && window.claude.use; const wait = p => Promise.race([p.catch(() => null), new Promise(r => setTimeout(() => r(null), 9000))]);
   const desk = use ? await wait(window.claude.use('desktop')) : null; const dl = use ? await wait(window.claude.use('downloads')) : null;
   if (dl) A.setDL(dl);
@@ -53,7 +53,7 @@ async function start() {
     $('#allowLive').onclick = async () => { try { const r = await desk.permissions.request(['full-access']); if (r['full-access'] === 'granted') { A.NET.tmp = await desk.os.tmpdir(); goLive('desktop'); } else $('#allowNote').textContent = 'Live data stays off. The government district data still works.'; } catch (e) { $('#allowNote').textContent = 'Claude did not allow it here. The website version works in any browser.'; } };
     return;
   }
-  banner(`<h2>Live maps don't load in this view</h2><p>Satellite images, terrain and live layers are blocked here (Claude pages block outside map servers). The Government of India district data still works: open the <b>Districts</b> tab.</p><p>For the full 3D map, use the website version, or open this page in the Claude desktop app on your Mac and install it as an app.</p><div class="btns"><button class="btn alt" id="hideB">Use the district data here</button></div>`);
+  banner(`<h2>Live maps don't load in this view</h2><p>Satellite images, terrain and live layers are blocked here (Claude pages block outside map servers). Everything ready-made still works: cities, roads, railways, rivers, airports, district data for all of India, and hospitals, colleges and stations for India plus schools, PHCs, toilets, anganwadis and bus stops for Uttar Pradesh. Look for the <b>Ready</b> tag in Layers.</p><p>For the full 3D map, use the website version, or open this page in the Claude desktop app on your Mac and install it as an app.</p><div class="btns"><button class="btn alt" id="hideB">Use the ready-made data here</button></div>`);
   $('#hideB').onclick = () => banner('');
 }
 start();

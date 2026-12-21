@@ -48,6 +48,9 @@ window.SAHAJ_CFG = (() => {
     ['stream', 'wat', 'Streams & drains (nalas)', '#60a5fa', 'line', 13, 'way["waterway"~"^(stream|drain|ditch)$"]', 'Patchy'],
     ['waterbody', 'wat', 'Lakes, ponds & river beds', '#3b82f6', 'area', 11, 'nwr["natural"="water"]', 'Fair']
   ].map(([id, g, name, col, geom, minz, q, cov]) => ({ id, g, name, col, geom, minz, q, cov, kind: 'osm', src: 'OpenStreetMap contributors (ODbL), via Overpass API' }));
+  // Layers with a ready-made copy in data/ref (built by pipeline/build_reference.py): shown at once, at every zoom.
+  const READY = { hospital: 'India', college: 'India', station: 'India', school: 'Uttar Pradesh', phc: 'Uttar Pradesh', toilet: 'Uttar Pradesh', toilet_acc: 'Uttar Pradesh', anganwadi: 'Uttar Pradesh', water: 'Uttar Pradesh', govt: 'Uttar Pradesh', bus: 'Uttar Pradesh' };
+  for (const l of OSM) if (READY[l.id]) { l.ref = 'data/ref/osm_' + l.id + '.geojson'; l.scope = READY[l.id]; }
 
   // Live Government of India map services (ArcGIS REST). They draw as images; click the map to read the records under the cursor.
   const LIVE = [
@@ -109,6 +112,19 @@ window.SAHAJ_CFG = (() => {
     { id: 'states', g: 'gov', name: 'State and UT boundaries', kind: 'outline', file: 'data/states.geojson', col: '#111827', w: 1.6, src: 'State shapes with LGD codes, compiled by datta07/INDIAN-SHAPEFILES', info: 'States and Union Territories, following the Survey of India depiction.' }
   ];
 
+  // Ready-made India reference layers, stored in this repository, that work even offline.
+  const REF = [
+    { id: 'ref_cities', t: 'admin', name: 'Cities and state capitals', kind: 'refgeo', file: 'data/ref/india_cities.geojson', col: '#f8fafc', pt: true, src: 'Natural Earth (public domain)', info: 'Over 200 Indian cities and capitals, sized by population.' },
+    { id: 'ref_roads', t: 'roads', name: 'Main road network (all India, simplified)', kind: 'refgeo', file: 'data/ref/india_roads.geojson', col: '#fb923c', w: 1.4, src: 'Natural Earth (public domain)', info: 'A light, all-India sketch of the main roads. For detail use the Expressways and National highways layers.' },
+    { id: 'ref_rail', t: 'roads', name: 'Railway network (all India, simplified)', kind: 'refgeo', file: 'data/ref/india_rail.geojson', col: '#cbd5e1', w: 1, dash: [2, 1.5], src: 'Natural Earth (public domain)', info: 'A light, all-India sketch of the railway network.' },
+    { id: 'ref_rivers', t: 'water', name: 'Major rivers (all India)', kind: 'refgeo', file: 'data/ref/india_rivers.geojson', col: '#38bdf8', w: 1.6, src: 'Natural Earth (public domain)', info: 'The main rivers of India.' },
+    { id: 'ref_air', t: 'roads', name: 'Major airports (all India)', kind: 'refgeo', file: 'data/ref/india_airports.geojson', col: '#7dd3fc', pt: true, src: 'Natural Earth (public domain)', info: 'Major airports with their codes.' },
+    { id: 'gov_hosp_pts', t: 'social', name: 'Government hospital directory (ready-made)', kind: 'refpt', file: 'data/gov_hospitals.geojson', col: '#ef4444', src: 'MoHFW National Health Portal, via Esri India Living Atlas', info: 'A downloaded copy of the hospital directory, so every hospital shows as a point you can click and measure distances to.' },
+    { id: 'gov_police_pts', t: 'social', name: 'Police stations (ready-made)', kind: 'refpt', file: 'data/gov_police.geojson', col: '#64748b', src: 'Esri India Living Atlas', info: 'A downloaded copy of police station locations.' },
+    { id: 'gov_res_pts', t: 'water', name: 'Reservoirs (ready-made)', kind: 'refpt', file: 'data/gov_reservoirs.geojson', col: '#0ea5e9', src: 'CWC, via India-WRIS', info: 'A downloaded copy of reservoir points.' },
+    { id: 'gov_gw_pts', t: 'water', name: 'Groundwater monitoring wells (ready-made)', kind: 'refpt', file: 'data/gov_gw_wells.geojson', col: '#14b8a6', src: 'CGWB, via India-WRIS', info: 'A downloaded copy of groundwater monitoring wells.' }
+  ];
+
   const PLACES = [
     ['Noida', 77.33, 28.57, 13, 55, 0], ['Dharavi, Mumbai', 72.853, 19.041, 15.5, 60, 20], ['Old Delhi', 77.229, 28.651, 15, 60, -20], ['Varanasi ghats', 83.009, 25.307, 14.5, 62, 70],
     ['Lucknow', 80.95, 26.85, 12.5, 45, 0], ['Bengaluru', 77.594, 12.972, 13, 50, 0], ['Kosi river, Bihar', 86.93, 26.15, 10.5, 50, 0], ['Majuli, Brahmaputra', 94.17, 26.95, 10.8, 55, 30],
@@ -116,10 +132,11 @@ window.SAHAJ_CFG = (() => {
   ];
 
   // Fill in theme (t) and source type (s) for every layer.
-  for (const l of [...OSM, ...LIVE, ...RASTERS, ...BUNDLED, ...VT]) {
-    l.t = THEME[l.id] || l.g || 'social';
-    l.s = l.kind === 'osm' || l.kind === 'vt' ? 'osm' : l.kind === 'raster' ? 'sat' : 'gov';
+  for (const l of [...OSM, ...LIVE, ...RASTERS, ...BUNDLED, ...VT, ...REF]) {
+    l.t = l.t || THEME[l.id] || l.g || 'social';
+    l.s = l.kind === 'osm' || l.kind === 'vt' ? 'osm' : l.kind === 'raster' || l.kind === 'refgeo' ? 'sat' : 'gov';
+    if (l.kind === 'refgeo') l.s = 'ref';
   }
   for (const l of VT) l.t = 'roads';
-  return { GROUPS, OSM, LIVE, RASTERS, BUNDLED, VT, PLACES };
+  return { GROUPS, OSM, LIVE, RASTERS, BUNDLED, VT, REF, PLACES };
 })();

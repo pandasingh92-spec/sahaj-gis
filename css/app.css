@@ -190,3 +190,22 @@ th{font-size:12px;color:var(--mute);font-weight:600}
  #banner{top:120px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- selected place highlight ---------- */
+.sel-ring { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--warm); box-shadow: 0 0 0 4px rgba(255,122,69,.25), 0 0 22px 6px rgba(255,122,69,.55); pointer-events: none; position: relative; }
+.sel-ring::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--warm); animation: selPulse 1.6s ease-out infinite; }
+@keyframes selPulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sel-ring::after { animation: none; } }
+.city-lbl { font: 600 12px/1.1 'Mukta', system-ui, sans-serif; color: #f8fafc; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; }
+
+/* ---------- places in view ---------- */
+.places { margin: 6px 0 4px 28px; max-height: 240px; overflow-y: auto; border-left: 2px solid rgba(45,212,191,.35); padding-left: 6px; scroll-behavior: smooth; }
+.places button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: transparent; border: 0; color: var(--ink); font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; cursor: pointer; transition: background .15s; }
+.places button:hover, .places button:focus-visible { background: rgba(45,212,191,.14); outline: none; }
+.places button small { color: var(--mute, #94a3b8); flex: none; }
+.places button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag.ref { background: rgba(250,204,21,.16); color: #fde68a; }
+.row label .nm{display:flex;flex-direction:column;min-width:0}
+.row label .nm .st{display:block;margin-top:1px}
+.row label .nm .st:empty{display:none}
+.pop-src{margin-top:6px}

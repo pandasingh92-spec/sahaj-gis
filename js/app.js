@@ -42,7 +42,7 @@ const STYLES = {
   streets: { name: 'Streets 3D', style: () => OFM },
   sat: { name: 'Satellite', style: () => ({ version: 8, glyphs: GLYPHS, sources: { sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' }, omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap contributors, OpenFreeMap' } }, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1d2a' } }, { id: 'sat', type: 'raster', source: 'sat' }, ...labelLayers()] }) },
   topo: { name: 'Terrain', style: () => ({ version: 8, glyphs: GLYPHS, sources: { topo: { type: 'raster', tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://b.tile.opentopomap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '© OpenStreetMap contributors, SRTM, OpenTopoMap (CC-BY-SA)' } }, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#f2efe6' } }, { id: 'topo', type: 'raster', source: 'topo' }] }) },
-  plain: { name: 'Plain', style: () => ({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dfe7ea' } }] }) }
+  plain: { name: 'Plain', style: () => ({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#070b12' } }] }) }
 };
 let styleId = store.style || 'sat', terrainOn = store.terrain !== false, globeOn = store.globe !== false;
 
@@ -58,7 +58,7 @@ try { map.addControl(new maplibregl.FullscreenControl(), 'top-right'); map.addCo
 map.on('moveend', () => { const c = map.getCenter(); store.view = { c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2), p: Math.round(map.getPitch()), b: Math.round(map.getBearing()) }; save(); });
 
 const S = { on: new Set(store.on || ['nfhs', 'states']), data: {}, got: {}, busy: {}, err: {}, user: [], tool: 'info', nfhs: null, meta: [], ind: store.ind || 'sanit' };
-const ALL = [...C.BUNDLED, ...C.LIVE, ...C.VT, ...C.OSM, ...C.RASTERS];
+const ALL = [...C.BUNDLED, ...C.REF, ...C.LIVE, ...C.VT, ...C.OSM, ...C.RASTERS];
 const byId = id => ALL.find(l => l.id === id);
 let firstSymbol;
 function firstSymbolId() { const ls = map.getStyle().layers || []; const f = ls.find(l => l.type === 'symbol'); return f ? f.id : undefined; }
@@ -102,7 +102,8 @@ async function addOutline() {
   if (!OUTLINE) OUTLINE = await getJSON('data/india_outline_soi.geojson').catch(() => null);
   if (!OUTLINE || map.getSource('soi')) return;
   map.addSource('soi', { type: 'geojson', data: OUTLINE, attribution: 'International boundaries: Survey of India depiction (Natural Earth India view)' });
-  map.addLayer({ id: 'soi-line', type: 'line', source: 'soi', paint: { 'line-color': '#9a3412', 'line-width': 1.8, 'line-dasharray': [3, 2] } });
+  if (NET.mode === 'offline') map.addLayer({ id: 'soi-land', type: 'fill', source: 'soi', paint: { 'fill-color': '#16222f', 'fill-outline-color': '#2b3b4c' } }, map.getStyle().layers[1]?.id);
+  map.addLayer({ id: 'soi-line', type: 'line', source: 'soi', paint: { 'line-color': NET.mode === 'offline' ? '#f59e0b' : '#9a3412', 'line-width': 1.8, 'line-dasharray': [3, 2] } });
 }
 
 /* ---------------- layer list ---------------- */
@@ -113,19 +114,20 @@ function dot(l) {
   const cls = l.geom === 'line' || l.geom === 'mix' ? 'ln' : l.geom === 'area' ? 'ar' : '';
   return `<span class="dot ${cls}" style="background:${l.col}"></span>`;
 }
-const TAGS = { gov: 'Govt', osm: 'OSM', sat: 'Satellite' };
+const TAGS = { gov: 'Govt', osm: 'OSM', sat: 'Satellite', ref: 'Ready' };
 const openGroups = new Set(store.groups || ['social', 'roads']);
 let srcFilter = 'all';
 function renderList() {
   $('#layerList').innerHTML = C.GROUPS.map(([g, gn]) => `<details class="grp" data-g="${g}" ${openGroups.has(g) ? 'open' : ''}><summary>${esc(gn)}<span class="gc" id="gc-${g}"></span></summary>` +
     ALL.filter(l => l.t === g).map(l => `<div class="row" data-id="${l.id}">
       <input type="checkbox" class="sw-in" id="cb-${l.id}" ${S.on.has(l.id) ? 'checked' : ''} aria-label="${esc(l.name)}">
-      <label for="cb-${l.id}">${dot(l)}<span>${esc(l.name)}</span></label>
-      <span class="meta"><span class="st" id="st-${l.id}"></span><span class="tag ${l.s}">${TAGS[l.s]}</span><button class="ib" aria-label="About ${esc(l.name)}" data-more="${l.id}">i</button></span>
+      <label for="cb-${l.id}">${dot(l)}<span class="nm">${esc(l.name)}<span class="st" id="st-${l.id}"></span></span></label>
+      <span class="meta"><span class="tag ${l.s}">${TAGS[l.s]}</span>${(l.kind === 'osm' && l.geom !== 'line') || l.kind === 'refpt' ? `<button class="ib" aria-label="List places from ${esc(l.name)} in view" aria-expanded="false" data-list="${l.id}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>` : ''}<button class="ib" aria-label="About ${esc(l.name)}" data-more="${l.id}">i</button></span>
       <div class="more" id="more-${l.id}" hidden>${esc(l.info || '')} <br><span class="note">Source: ${esc(l.src)}${l.cov ? ' · Coverage: ' + esc(l.cov) : ''}</span></div>
       ${(l.kind === 'raster' || l.kind === 'arcgis') ? `<div class="op" id="op-${l.id}" ${S.on.has(l.id) ? '' : 'hidden'}>See-through <input type="range" min="0.1" max="1" step="0.05" value="${l.op || .8}" data-op="${l.id}" aria-label="Opacity"></div>` : ''}
       ${l.leg ? `<div class="leg" id="leg-${l.id}" ${S.on.has(l.id) ? '' : 'hidden'}>${l.leg.map(x => `<span style="--c:${x[1]}">${esc(x[0])}</span>`).join('')}</div>` : ''}
       ${l.kind === 'arcgis' ? `<div class="legimg" id="leg-${l.id}" hidden></div>` : ''}
+      ${l.ref || l.kind === 'refpt' ? '' : ''}<div class="places" id="pl-${l.id}" hidden></div>
     </div>`).join('') + '</details>').join('');
   applyFilter();
 }
@@ -150,15 +152,18 @@ function setSt(id, txt, err) { const el = $('#st-' + id); if (el) { el.textConte
 function turnOn(id) { S.on.add(id); store.on = [...S.on]; save(); applyFilter(); const op = $('#op-' + id), lg = $('#leg-' + id); if (op) op.hidden = false; if (lg && byId(id).kind !== 'arcgis') lg.hidden = false; if (map.isStyleLoaded()) addToMap(id); else map.once('idle', () => addToMap(id)); }
 function turnOff(id) {
   S.on.delete(id); store.on = [...S.on]; save(); applyFilter();
+  if (id === 'ref_cities') { cityMarkers.forEach(m => m.remove()); cityMarkers.length = 0; }
+  const pl = $('#pl-' + id); if (pl) pl.hidden = true;
   for (const l of (map.getStyle().layers || [])) if (l.id.startsWith(prefix(id))) map.removeLayer(l.id);
   const op = $('#op-' + id), lg = $('#leg-' + id); if (op) op.hidden = true; if (lg) lg.hidden = true; setSt(id, '');
 }
-const prefix = id => { const l = byId(id); return (l.kind === 'osm' ? 'osm-' : l.kind === 'arcgis' ? 'gl-' : l.kind === 'raster' ? 'r-' : l.kind === 'vt' ? 'vt-' : 'b-') + id; };
+const prefix = id => { const l = byId(id); return (l.kind === 'osm' || l.kind === 'refpt' ? 'osm-' : l.kind === 'refgeo' ? 'ref-' : l.kind === 'arcgis' ? 'gl-' : l.kind === 'raster' ? 'r-' : l.kind === 'vt' ? 'vt-' : 'b-') + id; };
 $('#clearLayers').addEventListener('click', () => { [...S.on].forEach(id => { turnOff(id); const cb = $('#cb-' + id); if (cb) cb.checked = false; }); });
 
 function addToMap(id) {
   const l = byId(id); if (!l) return;
-  if (l.kind === 'osm') return addOSM(l);
+  if (l.kind === 'osm' || l.kind === 'refpt') return addOSM(l);
+  if (l.kind === 'refgeo') return addRefGeo(l);
   if (l.kind === 'nfhs') return addNFHS();
   if (l.kind === 'outline') return addOutlineLayer(l);
   if (NET.mode === 'offline') { setSt(id, 'needs live mode', true); return; }
@@ -206,6 +211,25 @@ function addVT(l) {
     map.addLayer({ id, type: 'line', source: 'vtsrc', 'source-layer': 'transportation', minzoom: l.minz || 0, filter: ['all', l.f, ['!=', ['get', 'brunnel'], 'tunnel']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: p }, firstSymbol);
   }
   setSt(l.id, l.minz && map.getZoom() < l.minz ? 'zoom in to see' : 'on');
+}
+
+/* ---------------- ready-made India reference layers (work offline too) ---------------- */
+const cityMarkers = [];
+async function addRefGeo(l) {
+  if (!S.data[l.id]) { setSt(l.id, 'loading…'); S.data[l.id] = await getJSON(l.file).catch(() => null); }
+  const g = S.data[l.id]; if (!g) { setSt(l.id, 'file missing', true); return; }
+  const sid = 'ref-' + l.id; if (!map.getSource(sid)) map.addSource(sid, { type: 'geojson', data: g, attribution: l.src });
+  if (l.pt) {
+    const r = l.id === 'ref_cities' ? ['interpolate', ['linear'], ['get', 'pop_max'], 50000, 3.5, 1000000, 6, 10000000, 10] : 5;
+    if (!map.getLayer(sid + '-glow')) map.addLayer({ id: sid + '-glow', type: 'circle', source: sid, paint: { 'circle-color': l.col, 'circle-opacity': .25, 'circle-blur': .7, 'circle-radius': ['*', r, 2.4] } });
+    if (!map.getLayer(sid + '-pt')) map.addLayer({ id: sid + '-pt', type: 'circle', source: sid, paint: { 'circle-color': l.col, 'circle-radius': r, 'circle-stroke-color': '#0b0f14', 'circle-stroke-width': 1.5 } });
+    if (hasGlyphs()) { if (!map.getLayer(sid + '-lbl')) map.addLayer({ id: sid + '-lbl', type: 'symbol', source: sid, layout: { 'text-field': l.id === 'ref_air' ? ['coalesce', ['get', 'iata_code'], ['get', 'name']] : ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': l.id === 'ref_cities' ? ['interpolate', ['linear'], ['get', 'pop_max'], 50000, 10, 5000000, 14] : 11, 'text-offset': [0, 1], 'text-anchor': 'top', 'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'pop_max'], 0]] }, paint: { 'text-color': '#f8fafc', 'text-halo-color': 'rgba(0,0,0,.75)', 'text-halo-width': 1.4 } }); }
+    else if (l.id === 'ref_cities' && !cityMarkers.length) { g.features.filter(f => f.properties.pop_max > 900000 || /capital/i.test(f.properties.featurecla)).forEach(f => { const el = document.createElement('div'); el.className = 'city-lbl'; el.textContent = f.properties.name; cityMarkers.push(new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 6] }).setLngLat(f.geometry.coordinates).addTo(map)); }); }
+  } else if (!map.getLayer(sid + '-ln')) {
+    const p = { 'line-color': l.col, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, l.w, 9, l.w * 2.2], 'line-opacity': .85 }; if (l.dash) p['line-dasharray'] = l.dash;
+    map.addLayer({ id: sid + '-ln', type: 'line', source: sid, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: p }, firstSymbol);
+  }
+  setSt(l.id, (g.features || []).length + ' ready');
 }
 
 /* ---------------- bundled government data ---------------- */
@@ -301,22 +325,39 @@ const EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.s
 let opQueue = Promise.resolve();
 const viewBounds = () => { const b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; };
 const inside = (o, i) => o && o[0] <= i[0] && o[1] <= i[1] && o[2] >= i[2] && o[3] >= i[3];
+const clusterable = l => l.geom === 'pt' || l.kind === 'refpt';
+async function loadRef(l) {
+  const file = l.ref || l.file; if (!file || S.data[l.id]?.ref) return !!S.data[l.id]?.ref;
+  try {
+    const g = await getJSON(file); const out = [];
+    for (const f of g.features || []) { if (!f.geometry || f.geometry.type !== 'Point') continue; const p = f.properties || {}; const nm = p.n || p.name || p.health_facility_name || p.Name || p.NAME || p.ps_name || p.station_name || p.reservoir_name || ''; out.push({ id: p.i || '', name: String(nm), tags: p, geom: f.geometry, ll: f.geometry.coordinates, pt: true, ref: 1 }); }
+    const live = (S.data[l.id] || []).filter(f => !f.ref); const ids = new Set(out.map(f => f.id));
+    S.data[l.id] = out.concat(live.filter(f => !f.id || !ids.has(f.id))); S.data[l.id].ref = out.length; return true;
+  } catch (e) { return false; }
+}
 function addOSM(l) {
-  const sid = 'osm-' + l.id;
-  if (!map.getSource(sid)) map.addSource(sid, { type: 'geojson', data: S.data[l.id] ? fc(l.id) : { type: 'FeatureCollection', features: [] }, attribution: '© OpenStreetMap contributors' });
+  const sid = 'osm-' + l.id, cl = clusterable(l);
+  if (!map.getSource(sid)) map.addSource(sid, Object.assign({ type: 'geojson', data: S.data[l.id] ? fc(l.id) : { type: 'FeatureCollection', features: [] }, attribution: l.kind === 'refpt' ? l.src : '© OpenStreetMap contributors' }, cl ? { cluster: true, clusterMaxZoom: 12, clusterRadius: 42 } : {}));
+  if (cl) {
+    if (!map.getLayer(sid + '-halo')) map.addLayer({ id: sid + '-halo', type: 'circle', source: sid, filter: ['has', 'point_count'], paint: { 'circle-color': l.col, 'circle-opacity': .22, 'circle-blur': .4, 'circle-radius': ['step', ['get', 'point_count'], 22, 50, 28, 500, 36, 5000, 46] } });
+    if (!map.getLayer(sid + '-cl')) map.addLayer({ id: sid + '-cl', type: 'circle', source: sid, filter: ['has', 'point_count'], paint: { 'circle-color': l.col, 'circle-opacity': .9, 'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 13, 50, 17, 500, 22, 5000, 28] } });
+    if (!map.getLayer(sid + '-cn') && hasGlyphs()) map.addLayer({ id: sid + '-cn', type: 'symbol', source: sid, filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,.45)', 'text-halo-width': 1 } });
+  }
+  const notCl = ['!', ['has', 'point_count']];
   if (!map.getLayer(sid + '-ar')) map.addLayer({ id: sid + '-ar', type: 'fill', source: sid, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': l.col, 'fill-opacity': .3, 'fill-outline-color': l.col } }, firstSymbol);
   if (!map.getLayer(sid + '-ln')) map.addLayer({ id: sid + '-ln', type: 'line', source: sid, filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': l.col, 'line-width': l.geom === 'line' || l.geom === 'mix' ? 3 : 1.2 } });
-  if (!map.getLayer(sid + '-pt')) map.addLayer({ id: sid + '-pt', type: 'circle', source: sid, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': l.col, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 16, 7], 'circle-stroke-color': ['case', ['get', '_phc'], '#7c2d12', '#ffffff'], 'circle-stroke-width': ['case', ['get', '_phc'], 3, 1.2] } });
+  if (!map.getLayer(sid + '-glow')) map.addLayer({ id: sid + '-glow', type: 'circle', source: sid, filter: ['all', ['==', ['geometry-type'], 'Point'], notCl], paint: { 'circle-color': l.col, 'circle-opacity': .3, 'circle-blur': .6, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 9, 12, 13, 17, 20] } });
+  if (!map.getLayer(sid + '-pt')) map.addLayer({ id: sid + '-pt', type: 'circle', source: sid, filter: ['all', ['==', ['geometry-type'], 'Point'], notCl], paint: { 'circle-color': l.col, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 4.5, 10, 6.5, 14, 8, 18, 11], 'circle-stroke-color': ['case', ['boolean', ['get', '_phc'], false], '#ff7a45', '#ffffff'], 'circle-stroke-width': ['case', ['boolean', ['get', '_phc'], false], 3, 2] } });
+  if ((l.ref || l.file) && !S.data[l.id]?.ref) { setSt(l.id, 'loading…'); loadRef(l).then(ok => { const src = map.getSource(sid); if (src && S.data[l.id]) src.setData(fc(l.id)); if (!ok && l.kind === 'refpt') setSt(l.id, 'not downloaded yet', true); else refresh(l.id); }); return; }
   refresh(l.id);
 }
 function refresh(id) {
-  const l = byId(id); if (!l || l.kind !== 'osm' || !S.on.has(id)) return;
-  if (NET.mode === 'offline') { setSt(id, 'needs live mode', true); return; }
-  if (NET.mode === 'checking') { setSt(id, 'starting…'); return; }
-  if (map.getZoom() < l.minz) { setSt(id, 'zoom in to load'); return; }
+  const l = byId(id); if (!l || !['osm', 'refpt'].includes(l.kind) || !S.on.has(id)) return;
+  const ready = S.data[id]?.ref;
+  if (l.kind === 'refpt' || NET.mode === 'offline' || NET.mode === 'checking' || map.getZoom() < l.minz) { count(id); if (!ready && l.kind === 'osm') setSt(id, NET.mode === 'offline' ? 'needs live mode' : NET.mode === 'checking' ? 'starting…' : 'zoom in to load', NET.mode === 'offline'); return; }
   const vb = viewBounds(); if (inside(S.got[id], vb)) { count(id); return; }
   const w = vb[2] - vb[0], h = vb[3] - vb[1]; const fb = [vb[0] - w * .25, vb[1] - h * .25, vb[2] + w * .25, vb[3] + h * .25];
-  const token = (S.busy[id] = (S.busy[id] || 0) + 1); setSt(id, 'loading…');
+  const token = (S.busy[id] = (S.busy[id] || 0) + 1); if (!ready) setSt(id, 'loading…');
   opQueue = opQueue.then(() => loadOSM(l, fb, token)).catch(() => {});
 }
 async function loadOSM(l, b, token) {
@@ -329,8 +370,10 @@ async function loadOSM(l, b, token) {
     catch (e) { if (e.status === 429 || e.status === 504) { setSt(l.id, 'server busy, retrying…'); await sleep(4000 + i * 3000); } }
   }
   if (S.busy[l.id] !== token) return;
-  if (!js) { setSt(l.id, 'could not load, move map to retry', true); return; }
-  S.data[l.id] = parse(js.elements || [], l); S.got[l.id] = b; S.data[l.id].capped = (js.elements || []).length >= 4000;
+  if (!js) { if (!S.data[l.id]?.ref) setSt(l.id, 'could not load, move map to retry', true); return; }
+  const live = parse(js.elements || [], l); const old = S.data[l.id] || []; const keep = old.filter(f => f.ref); const ids = new Set(keep.map(f => f.id));
+  const merged = keep.concat(old.filter(f => !f.ref && !ids.has(f.id)), live.filter(f => !ids.has(f.id))); const seen = new Set();
+  S.data[l.id] = merged.filter(f => { const k = f.id; if (!k || f.ref) return true; if (seen.has(k)) return false; seen.add(k); return true; }); S.data[l.id].ref = keep.length; S.got[l.id] = b; S.data[l.id].capped = (js.elements || []).length >= 4000;
   const src = map.getSource('osm-' + l.id); if (src) src.setData(fc(l.id)); count(l.id);
 }
 const isPHC = n => /\b(phc|chc|uphc|primary health|community health|प्राथमिक स्वास्थ्य|सामुदायिक स्वास्थ्य)/i.test(n);
@@ -349,13 +392,34 @@ function parse(els, l) {
   return out;
 }
 function centroid(g) { let a = 0, b = 0, n = 0; const w = c => { if (typeof c[0] === 'number') { a += c[0]; b += c[1]; n++; } else c.forEach(w); }; w(g.coordinates); return n ? [a / n, b / n] : null; }
-function fc(id) { const l = byId(id); return { type: 'FeatureCollection', features: (S.data[id] || []).map((f, i) => ({ type: 'Feature', id: i, geometry: f.geom, properties: { _i: i, _l: id, name: f.name, _phc: id === 'phc' && isPHC(f.name) } })) }; }
-function count(id) { const vb = viewBounds(); const n = (S.data[id] || []).filter(f => f.ll && f.ll[0] >= vb[0] && f.ll[0] <= vb[2] && f.ll[1] >= vb[1] && f.ll[1] <= vb[3]).length; setSt(id, n + ' in view' + (S.data[id]?.capped ? ' (first 4000)' : '')); }
-let mvT; map.on('moveend', () => { clearTimeout(mvT); mvT = setTimeout(() => { for (const id of S.on) if (byId(id)?.kind === 'osm') refresh(id); }, 700); });
+function fc(id) { return { type: 'FeatureCollection', features: (S.data[id] || []).map((f, i) => ({ type: 'Feature', id: i, geometry: f.geom, properties: { _i: i, _l: id, name: f.name, _phc: id === 'phc' && isPHC(f.name) } })) }; }
+const inView = id => { const vb = viewBounds(); return (S.data[id] || []).filter(f => f.ll && f.ll[0] >= vb[0] && f.ll[0] <= vb[2] && f.ll[1] >= vb[1] && f.ll[1] <= vb[3]); };
+function count(id) { if (!S.data[id]) return; const n = inView(id).length; setSt(id, n.toLocaleString('en-IN') + ' in view' + (S.data[id]?.capped ? '+' : '')); updatePlaces(id); }
+let mvT; map.on('moveend', () => { clearTimeout(mvT); mvT = setTimeout(() => { for (const id of S.on) if (['osm', 'refpt'].includes(byId(id)?.kind)) refresh(id); }, 500); });
+
+/* ---------------- browse places in view ---------------- */
+function updatePlaces(id) {
+  const box = $('#pl-' + id); if (!box || box.hidden) return;
+  const c = map.getCenter(); const cc = [c.lng, c.lat];
+  const arr = inView(id).filter(f => f.pt).map(f => ({ f, d: dist(cc, f.ll) })).sort((a, b) => a.d - b.d).slice(0, 40);
+  box.innerHTML = arr.length ? arr.map(({ f, d }) => `<button type="button" data-l="${id}" data-k="${S.data[id].indexOf(f)}"><span>${esc(f.name || '(no name)')}</span><small>${fmtD(d)}</small></button>`).join('') : '<p class="note">Nothing in view. Zoom out or move the map.</p>';
+}
+$('#layerList').addEventListener('click', e => {
+  const lb = e.target.closest('[data-list]'); if (lb) { const box = $('#pl-' + lb.dataset.list); box.hidden = !box.hidden; lb.setAttribute('aria-expanded', !box.hidden); updatePlaces(lb.dataset.list); return; }
+  const pb = e.target.closest('.places button'); if (pb) { const l = byId(pb.dataset.l), f = S.data[pb.dataset.l][+pb.dataset.k]; focusPlace(f, l); }
+});
+let selMarker = null;
+function select(ll) { if (!selMarker) { const el = document.createElement('div'); el.className = 'sel-ring'; selMarker = new maplibregl.Marker({ element: el }); } selMarker.setLngLat(ll).addTo(map); }
+function focusPlace(f, l) {
+  map.flyTo({ center: f.ll, zoom: Math.max(map.getZoom(), 16), pitch: Math.max(map.getPitch(), 45), duration: 2200, essential: true, padding: pad() });
+  map.once('moveend', () => { select(f.ll); new maplibregl.Popup({ maxWidth: '300px', offset: 14 }).setLngLat(f.ll).setHTML(osmPopup(f, l)).addTo(map); });
+}
 const TAGW = { operator: 'Run by', 'operator:type': 'Type of owner', wheelchair: 'Wheelchair access', fee: 'Fee', opening_hours: 'Opening hours', 'isced:level': 'School level', beds: 'Beds', healthcare: 'Health care type', emergency: 'Emergency', ref: 'Code', gauge: 'Gauge (mm)', electrified: 'Electrified', substance: 'Carries', location: 'Above/below ground', voltage: 'Voltage', 'building:levels': 'Floors', species: 'Species', genus: 'Genus', leaf_type: 'Leaf type', leaf_cycle: 'Evergreen or deciduous', intermittent: 'Dries up seasonally', water: 'Water type', 'addr:postcode': 'PIN code', network: 'Network', 'name:hi': 'Hindi name' };
 function osmPopup(f, l) {
   const rows = Object.entries(TAGW).filter(([k]) => f.tags[k]).map(([k, w]) => `<tr><td class="pop-k">${esc(w)}</td><td>${esc(f.tags[k])}</td></tr>`).join('');
-  return `<b>${esc(f.name || l.name)}</b><br><span class="pop-k">${esc(l.name)}</span>${rows ? `<table>${rows}</table>` : ''}<a href="https://www.openstreetmap.org/${esc(f.id)}" target="_blank" rel="noopener">See or fix this on OpenStreetMap</a>`;
+  const extra = l.kind === 'refpt' ? Object.entries(f.tags).filter(([k, v]) => v != null && v !== '' && !/^(objectid|fid|globalid|shape|oid)$/i.test(k) && typeof v !== 'object').slice(0, 8).map(([k, v]) => `<tr><td class="pop-k">${esc(k.replace(/_/g, ' '))}</td><td>${esc(v)}</td></tr>`).join('') : '';
+  const link = /^(node|way|relation)\//.test(f.id) ? `<a href="https://www.openstreetmap.org/${esc(f.id)}" target="_blank" rel="noopener">See or fix this on OpenStreetMap</a>` : `<span class="pop-k">Source: ${esc(l.src)}</span>`;
+  return `<b>${esc(f.name || l.name)}</b><br><span class="pop-k">${esc(l.name)}</span>${rows || extra ? `<table>${rows}${extra}</table>` : ''}<div class="pop-src">${link}</div>`;
 }
 
 /* ---------------- search, places and tour ---------------- */
@@ -374,7 +438,13 @@ let searchShape = null;
 $('#searchForm').addEventListener('submit', async e => {
   e.preventDefault(); const q = $('#q').value.trim(); if (!q) return; const box = $('#results');
   box.hidden = false;
-  if (NET.mode === 'offline') { const hits = S.nfhs ? S.nfhs.features.filter(f => (f.properties.district + ' ' + f.properties.state).toLowerCase().includes(q.toLowerCase())).slice(0, 7) : []; S.results = hits.map(f => ({ local: f })); box.innerHTML = hits.length ? hits.map((f, i) => `<button type="button" data-i="${i}">${esc(f.properties.district)}<small>${esc(f.properties.state)} · district (offline search)</small></button>`).join('') : '<p style="padding:10px 14px">Offline here, search covers district names only.</p>'; return; }
+  if (NET.mode === 'offline') {
+    const ql = q.toLowerCase(); if (!S.data.ref_cities) S.data.ref_cities = await getJSON('data/ref/india_cities.geojson').catch(() => null);
+    const cities = (S.data.ref_cities?.features || []).filter(f => String(f.properties.name).toLowerCase().includes(ql)).slice(0, 4).map(f => ({ city: f }));
+    const dists = S.nfhs ? S.nfhs.features.filter(f => (f.properties.district + ' ' + f.properties.state).toLowerCase().includes(ql)).slice(0, 6).map(f => ({ local: f })) : [];
+    S.results = [...cities, ...dists];
+    box.innerHTML = S.results.length ? S.results.map((x, i) => x.city ? `<button type="button" data-i="${i}">${esc(x.city.properties.name)}<small>${esc(x.city.properties.adm1name || '')} · city</small></button>` : `<button type="button" data-i="${i}">${esc(x.local.properties.district)}<small>${esc(x.local.properties.state)} · district</small></button>`).join('') : '<p style="padding:10px 14px">Offline here, search covers cities and district names.</p>'; return;
+  }
   box.innerHTML = '<p style="padding:10px 14px">Searching…</p>';
   try {
     const r = await getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=7&polygon_geojson=1&polygon_threshold=0.0005&accept-language=en&q=' + encodeURIComponent(q), 20000);
@@ -385,6 +455,7 @@ $('#searchForm').addEventListener('submit', async e => {
 $('#results').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const x = S.results[+b.dataset.i]; $('#results').hidden = true;
   if (x.local) { showDistrict(x.local, true); return; }
+  if (x.city) { const c = x.city.geometry.coordinates; map.flyTo({ center: c, zoom: 10, duration: 2200, essential: true, padding: pad() }); map.once('moveend', () => select(c)); return; }
   const shape = x.geojson && /Polygon/.test(x.geojson.type) ? { type: 'Feature', geometry: x.geojson, properties: {} } : null;
   searchShape = shape; drawSearch();
   if (shape) fitTo([shape]); else { const bb = x.boundingbox.map(Number); map.fitBounds([[bb[2], bb[0]], [bb[3], bb[1]]], { maxZoom: 16, pitch: 50, duration: 2500, padding: pad() }); }
@@ -447,12 +518,19 @@ $('#toolOpts').addEventListener('change', e => { if (e.target.id === 'rad') radi
 $('#toolOpts').addEventListener('click', e => { if (e.target.id === 'mclear') { setTool([]); measurePts = []; } });
 $('#toolOpts').addEventListener('input', e => { if (e.target.id === 'rise') { floodRise = +e.target.value; $('#riseV').textContent = floodRise + ' m'; updateFlood(); floodSummary(); } });
 
-const CLICKABLE = () => (map.getStyle().layers || []).map(l => l.id).filter(id => /^osm-.*-(pt|ln|ar)$/.test(id) || id === 'b-nfhs-fill' || id === 'b-nfhs-3d' || /^user-/.test(id));
+const CLICKABLE = () => (map.getStyle().layers || []).map(l => l.id).filter(id => /^osm-.*-(pt|ln|ar|cl)$/.test(id) || /^ref-.*-pt$/.test(id) || id === 'b-nfhs-fill' || id === 'b-nfhs-3d' || /^user-/.test(id));
+const TOL = 10;
+const hitsAt = p => map.queryRenderedFeatures([[p.x - TOL, p.y - TOL], [p.x + TOL, p.y + TOL]], { layers: CLICKABLE() });
 map.on('click', e => {
   const ll = [e.lngLat.lng, e.lngLat.lat];
-  const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE() });
-  const osmHit = hits.find(h => h.layer.id.startsWith('osm-'));
-  if (osmHit && S.tool === 'info') { const id = osmHit.properties._l, f = S.data[id][osmHit.properties._i]; new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(e.lngLat).setHTML(osmPopup(f, byId(id))).addTo(map); return; }
+  const all = hitsAt(e.point); const hits = all.filter(h => !/-(ar|ln)$/.test(h.layer.id) || map.queryRenderedFeatures(e.point, { layers: [h.layer.id] }).length);
+  const clHit = hits.find(h => h.layer.id.endsWith('-cl'));
+  if (clHit && S.tool === 'info') { const src = map.getSource(clHit.layer.source); Promise.resolve(src.getClusterExpansionZoom(clHit.properties.cluster_id)).then(z => map.easeTo({ center: clHit.geometry.coordinates, zoom: Math.min(z + .5, 17), duration: 900 })).catch(() => map.easeTo({ center: clHit.geometry.coordinates, zoom: map.getZoom() + 2 })); return; }
+  const ptHits = hits.filter(h => h.layer.id.endsWith('-pt') && h.layer.id.startsWith('osm-'));
+  const osmHit = ptHits.sort((a, b) => dist(ll, a.geometry.coordinates) - dist(ll, b.geometry.coordinates))[0] || hits.find(h => h.layer.id.startsWith('osm-') && !h.layer.id.endsWith('-cl'));
+  if (osmHit && S.tool === 'info') { const id = osmHit.properties._l, f = S.data[id][osmHit.properties._i]; const at = f.pt && f.geom.type === 'Point' ? f.geom.coordinates : ll; select(at); new maplibregl.Popup({ maxWidth: '300px', offset: 14 }).setLngLat(at).setHTML(osmPopup(f, byId(id))).addTo(map); return; }
+  const refHit = hits.find(h => h.layer.id.startsWith('ref-'));
+  if (refHit && S.tool === 'info') { const p = refHit.properties; select(refHit.geometry.coordinates); new maplibregl.Popup({ maxWidth: '300px', offset: 14 }).setLngLat(refHit.geometry.coordinates).setHTML(`<b>${esc(p.name || '')}</b><br><span class="pop-k">${esc(p.adm1name || (p.iata_code ? 'Airport ' + p.iata_code : ''))}${p.pop_max ? ' · population about ' + Number(p.pop_max).toLocaleString('en-IN') : ''}</span>`).addTo(map); return; }
   const userHit = hits.find(h => h.layer.id.startsWith('user-'));
   if (userHit && S.tool === 'info') { const p = userHit.properties; new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(e.lngLat).setHTML(`<b>${esc(p.name || 'Your data')}</b><table>${Object.entries(p).filter(([k]) => !k.startsWith('_')).slice(0, 10).map(([k, v]) => `<tr><td class="pop-k">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`).addTo(map); return; }
   const dHit = hits.find(h => h.layer.id.startsWith('b-nfhs'));
@@ -463,12 +541,12 @@ map.on('click', e => {
   if (S.tool !== 'info' || !dHit) tab('tools');
 });
 for (const ev of ['mouseenter', 'mouseleave']) map.on(ev, () => {});
-map.on('mousemove', e => { const n = map.queryRenderedFeatures(e.point, { layers: CLICKABLE() }).length; map.getCanvas().style.cursor = n ? 'pointer' : ''; });
+map.on('mousemove', e => { const n = hitsAt(e.point).filter(h => !/-(ar|ln)$/.test(h.layer.id) || h.layer.id.startsWith('user-')).length || map.queryRenderedFeatures(e.point, { layers: CLICKABLE() }).length; map.getCanvas().style.cursor = n ? 'pointer' : ''; });
 function showDistrictInline(i) { if (S.nfhs) showDistrict(S.nfhs.features[i], false); }
 
 function pip(pt, rings) { let c = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; }
 function districtAt(ll) { if (!S.nfhs) return null; return S.nfhs.features.find(f => { const g = f.geometry; const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; return polys.some(p => pip(ll, p)); }); }
-function pointLayers() { return C.OSM.filter(l => S.on.has(l.id) && S.data[l.id] && S.data[l.id].length && l.geom !== 'line'); }
+function pointLayers() { return [...C.OSM, ...C.REF].filter(l => (l.kind === 'osm' || l.kind === 'refpt') && S.on.has(l.id) && S.data[l.id] && S.data[l.id].length && l.geom !== 'line'); }
 function nearest(ll, arr) { let best = null, bd = Infinity; for (const f of arr) { if (!f.pt || !f.ll) continue; const d = dist(ll, f.ll); if (d < bd) { bd = d; best = f; } } return best ? { f: best, d: bd } : null; }
 function nearestTable(ll) {
   const ls = pointLayers(); if (!ls.length) return '<p class="note">Switch on layers such as Schools or Health centres to see the nearest one from here.</p>';
@@ -635,7 +713,7 @@ async function saveFile(name, text, type) {
 }
 $('#exportBtn').addEventListener('click', () => {
   const vb = viewBounds(); const feats = [];
-  for (const l of C.OSM) if (S.on.has(l.id) && S.data[l.id]) for (const f of S.data[l.id]) if (f.ll && f.ll[0] >= vb[0] && f.ll[0] <= vb[2] && f.ll[1] >= vb[1] && f.ll[1] <= vb[3]) feats.push({ type: 'Feature', geometry: f.geom, properties: Object.assign({ layer: l.name, osm_id: f.id }, f.tags) });
+  for (const l of [...C.OSM, ...C.REF.filter(r => r.kind === "refpt")]) if (S.on.has(l.id) && S.data[l.id]) for (const f of S.data[l.id]) if (f.ll && f.ll[0] >= vb[0] && f.ll[0] <= vb[2] && f.ll[1] >= vb[1] && f.ll[1] <= vb[3]) feats.push({ type: 'Feature', geometry: f.geom, properties: Object.assign({ layer: l.name, osm_id: f.id }, f.tags) });
   if (!feats.length) { toast('Nothing from OpenStreetMap loaded in view yet.'); return; }
   saveFile('sahaj-gis-' + localISO() + '.geojson', JSON.stringify({ type: 'FeatureCollection', features: feats }), 'application/geo+json');
 });
@@ -643,6 +721,6 @@ $('#exportBtn').addEventListener('click', () => {
 /* ---------------- start-up ---------------- */
 pickTool('info');
 (store.user || []).forEach(u => { try { addUser(u.name, u.gj.features, false); } catch (e) {} });
-window.SAHAJ = { NET, map, setStyle, styleId: () => styleId, fetchT, setDL: d => { DL = d; }, reload: () => { renderList(); setStyle(styleId); } };
+window.SAHAJ = { NET, map, setStyle, styleId: () => styleId, fetchT, setDL: d => { DL = d; }, reload: () => { renderList(); setStyle(styleId); }, seed: ids => { if (store.seeded) return; ids.forEach(id => S.on.add(id)); store.on = [...S.on]; store.seeded = 1; save(); } };
 loadNFHS().catch(() => {});
 }
