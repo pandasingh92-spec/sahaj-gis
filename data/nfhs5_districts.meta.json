@@ -1,0 +1,156 @@
+[
+ {
+  "key": "sanit",
+  "label": "Households with improved toilets",
+  "better": "up",
+  "group": "Living conditions",
+  "source_text": "Population living in households that use an improved sanitation facility (%)"
+ },
+ {
+  "key": "water",
+  "label": "Improved drinking water",
+  "better": "up",
+  "group": "Living conditions",
+  "source_text": "Population living in households with an improved drinkingwater source (%)"
+ },
+ {
+  "key": "fuel",
+  "label": "Clean cooking fuel",
+  "better": "up",
+  "group": "Living conditions",
+  "source_text": "Households using clean fuel for cooking (%)"
+ },
+ {
+  "key": "elec",
+  "label": "Electricity at home",
+  "better": "up",
+  "group": "Living conditions",
+  "source_text": "Population living in households with electricity (%)"
+ },
+ {
+  "key": "insur",
+  "label": "Covered by health insurance",
+  "better": "up",
+  "group": "Living conditions",
+  "source_text": "Households with any usual member covered under a health insurance/financing scheme (%)"
+ },
+ {
+  "key": "birthreg",
+  "label": "Births registered",
+  "better": "up",
+  "group": "Living conditions",
+  "source_text": "Children under age 5 years whose birth was registered with the civil authority (%)"
+ },
+ {
+  "key": "fschool",
+  "label": "Girls and women who ever attended school",
+  "better": "up",
+  "group": "Women and girls",
+  "source_text": "Female population age 6 years and above who ever attended school (%)"
+ },
+ {
+  "key": "wlit",
+  "label": "Women who can read",
+  "better": "up",
+  "group": "Women and girls",
+  "source_text": "Women who are literate (%)"
+ },
+ {
+  "key": "w10",
+  "label": "Women with 10+ years of school",
+  "better": "up",
+  "group": "Women and girls",
+  "source_text": "Women with 10 or more years of schooling (%)"
+ },
+ {
+  "key": "cmar",
+  "label": "Married before 18 (women 20-24)",
+  "better": "down",
+  "group": "Women and girls",
+  "source_text": "Women age 2024 years married before age 18 years (%)"
+ },
+ {
+  "key": "teen",
+  "label": "Teenage mothers or pregnant (15-19)",
+  "better": "down",
+  "group": "Women and girls",
+  "source_text": "Women age 15-19 years who were already mothers or pregnant at the time of the survey (%)"
+ },
+ {
+  "key": "mens",
+  "label": "Hygienic period protection (15-24)",
+  "better": "up",
+  "group": "Women and girls",
+  "source_text": "Women age 15-24 years who use hygienic methods of protection during their menstrual period (%)"
+ },
+ {
+  "key": "srb",
+  "label": "Sex ratio at birth (girls per 1,000 boys)",
+  "better": "up",
+  "group": "Women and girls",
+  "source_text": "Sex ratio at birth for children born in the last five years (females per 1,000 males)"
+ },
+ {
+  "key": "inst",
+  "label": "Births in a hospital or clinic",
+  "better": "up",
+  "group": "Health care",
+  "source_text": "Institutional births (%)"
+ },
+ {
+  "key": "anc4",
+  "label": "Mothers with 4+ pregnancy check-ups",
+  "better": "up",
+  "group": "Health care",
+  "source_text": "Mothers who had at least 4 antenatal care visits (%)"
+ },
+ {
+  "key": "vacc",
+  "label": "Children fully vaccinated",
+  "better": "up",
+  "group": "Health care",
+  "source_text": "Children age 12-23 months fully vaccinated based on information from either vaccination card or mother's recall (%)"
+ },
+ {
+  "key": "oop",
+  "label": "Out-of-pocket cost of a delivery in a public hospital (Rs)",
+  "better": "down",
+  "group": "Health care",
+  "source_text": "Average out-of-pocket expenditure per delivery in a public health facility (Rs)"
+ },
+ {
+  "key": "stunt",
+  "label": "Children stunted (too short for age)",
+  "better": "down",
+  "group": "Nutrition",
+  "source_text": "Children under 5 years who are stunted (height for age) (%)"
+ },
+ {
+  "key": "waste",
+  "label": "Children wasted (too thin for height)",
+  "better": "down",
+  "group": "Nutrition",
+  "source_text": "Children under 5 years who are wasted (weight for height) (%)"
+ },
+ {
+  "key": "uw",
+  "label": "Children underweight",
+  "better": "down",
+  "group": "Nutrition",
+  "source_text": "Children under 5 years who are underweight (weight for age) (%)"
+ },
+ {
+  "key": "anc",
+  "label": "Children with anaemia",
+  "better": "down",
+  "group": "Nutrition",
+  "source_text": "Children age 6-59 months who are anaemic "
+ },
+ {
+  "key": "anw",
+  "label": "Women with anaemia (15-49)",
+  "better": "down",
+  "group": "Nutrition",
+  "source_text": "All women age 15-49 years who are anaemic (%)"
+ }
+]

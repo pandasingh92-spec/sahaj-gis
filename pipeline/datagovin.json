@@ -1,0 +1,10 @@
+[
+  {
+    "resource_id": "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69",
+    "file": "gov_air_quality.geojson",
+    "title": "Real-time air quality at CPCB monitoring stations",
+    "publisher": "Central Pollution Control Board",
+    "lat": "latitude",
+    "lon": "longitude"
+  }
+]

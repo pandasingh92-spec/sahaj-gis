@@ -1,0 +1,26 @@
+{
+ "nfhs5_districts.geojson": {
+  "title": "NFHS-5 district indicators (2019-21)",
+  "source": "MoHFW / IIPS district factsheets, compiled by SaiSiddhardhaKalla/NFHS",
+  "licence": "Government data; check rchiips.org terms",
+  "downloaded": "2026-12-21"
+ },
+ "districts_2023.geojson": {
+  "title": "District boundaries (2023)",
+  "source": "datta07/INDIAN-SHAPEFILES (LGD codes)",
+  "licence": "MIT (repository)",
+  "downloaded": "2026-12-21"
+ },
+ "states.geojson": {
+  "title": "State and UT boundaries",
+  "source": "datta07/INDIAN-SHAPEFILES (LGD codes)",
+  "licence": "MIT (repository)",
+  "downloaded": "2026-12-21"
+ },
+ "india_outline_soi.geojson": {
+  "title": "India outline, Survey of India depiction",
+  "source": "Natural Earth 10m, India point of view",
+  "licence": "Public domain",
+  "downloaded": "2026-12-21"
+ }
+}
