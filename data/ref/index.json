@@ -1,0 +1,79 @@
+{
+ "hospital": {
+  "scope": "India",
+  "count": 49982,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 12
+ },
+ "college": {
+  "scope": "India",
+  "count": 9753,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 12
+ },
+ "station": {
+  "scope": "India",
+  "count": 8692,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 12
+ },
+ "school": {
+  "scope": "Uttar Pradesh",
+  "count": 1239,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ },
+ "phc": {
+  "scope": "Uttar Pradesh",
+  "count": 4597,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ },
+ "toilet": {
+  "scope": "Uttar Pradesh",
+  "count": 831,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ },
+ "toilet_acc": {
+  "scope": "Uttar Pradesh",
+  "count": 55,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ },
+ "anganwadi": {
+  "scope": "Uttar Pradesh",
+  "count": 28,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ },
+ "water": {
+  "scope": "Uttar Pradesh",
+  "count": 557,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ },
+ "govt": {
+  "scope": "Uttar Pradesh",
+  "count": 1321,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ },
+ "bus": {
+  "scope": "Uttar Pradesh",
+  "count": 555,
+  "date": "2026-12-21",
+  "source": "OpenStreetMap contributors (ODbL)",
+  "boxes_skipped": 3
+ }
+}

@@ -22,5 +22,21 @@
   "source": "Natural Earth 10m, India point of view",
   "licence": "Public domain",
   "downloaded": "2026-12-21"
+ },
+ "gov_hospitals.geojson": {
+  "title": "Hospital directory (National Health Portal)",
+  "source": "MoHFW, via Esri India Living Atlas",
+  "service": "https://livingatlas.esri.in/server/rest/services/LivingAtlas/IND_Hospital_Directory/MapServer",
+  "records": 500,
+  "licence": "Publisher terms; Government of India open data",
+  "downloaded": "2026-12-21"
+ },
+ "gov_police.geojson": {
+  "title": "Police stations",
+  "source": "Esri India Living Atlas",
+  "service": "https://livingatlas.esri.in/server/rest/services/Police_Station_Location/MapServer",
+  "records": 500,
+  "licence": "Publisher terms; Government of India open data",
+  "downloaded": "2026-12-21"
  }
 }
