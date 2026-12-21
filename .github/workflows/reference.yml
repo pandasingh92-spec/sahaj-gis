@@ -1,0 +1,33 @@
+name: Build ready-made map data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 3 15 * *'   # 9:00 AM IST on the 15th of every month
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install -r pipeline/requirements.txt
+      - name: OpenStreetMap reference layers (India and Uttar Pradesh)
+        run: python pipeline/build_reference.py
+      - name: Government map service snapshots
+        run: python pipeline/fetch_gov_data.py arcgis
+        continue-on-error: true
+      - name: Save new data
+        run: |
+          git config user.name "sahaj-gis-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Ready-made map data ($(date -u +%Y-%m-%d))"
+          git pull --rebase
+          git push
