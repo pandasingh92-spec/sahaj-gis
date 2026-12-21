@@ -15,6 +15,10 @@ Fly over a 3D globe with real terrain and buildings, switch on Government of Ind
 - India-WRIS, Ministry of Jal Shakti: flood areas, water body atlas 2024, reservoirs, groundwater wells and stress, drought-prone blocks, wetlands, tree cover, NRSC land use 2005-2018, earthquakes, glacial lakes, Tribal Sub-Plan areas.
 - Esri India Living Atlas (republishing government data): earthquake zones, IMD climate hazard atlas, Har Ghar Jal tap coverage, schools and anganwadis, hospital directory, police stations, Smart City areas, river basins, agro-climatic regions, Ramsar wetlands, power plants, rural population.
 
+**Roads and transport (live map tiles from OpenStreetMap via OpenFreeMap)**
+- Expressways, national highways, state highways, district roads, local streets, railway lines, highway numbers (NH, SH) and airports, at every zoom.
+- From government services: toll plazas (NHAI), fuel outlets, RTO offices, river interlinking links, mines, cement plants, solar projects and wind turbines.
+
 **Open data (live)**
 - OpenStreetMap: schools, health centres, toilets (accessible ones flagged), anganwadis, water points, offices, bus stops, rail, metro, pipelines, power lines, parks, forests, trees, rivers, drains, water bodies.
 - ESA WorldCover land cover, ISRIC SoilGrids soil type, JRC surface water history, Open-Meteo wind and GloFAS river flow.

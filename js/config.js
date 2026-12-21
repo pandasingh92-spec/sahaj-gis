@@ -7,16 +7,24 @@ window.SAHAJ_CFG = (() => {
   const MOJS = 'India-WRIS, Ministry of Jal Shakti (CWC / NRSC)';
   const LAS = 'Esri India Living Atlas, republishing Government of India data';
 
+  // Themes the layer list is sorted into. Every layer also carries a source type: gov, osm or sat (satellite and models).
   const GROUPS = [
-    ['gov', 'Government of India: social indicators (downloaded)'],
-    ['govlive', 'Government of India: live map services'],
-    ['ppl', 'People & services (OpenStreetMap, live)'],
-    ['trn', 'Transport & connectivity (OpenStreetMap, live)'],
-    ['inf', 'Infrastructure & buildings (OpenStreetMap, live)'],
-    ['grn', 'Green, land & soil'],
-    ['wat', 'Rivers, water & flooding']
+    ['social', 'People & social services'],
+    ['roads', 'Roads & transport'],
+    ['infra', 'Infrastructure & energy'],
+    ['water', 'Rivers, water & flooding'],
+    ['land', 'Land, green & soil'],
+    ['hazard', 'Hazards & climate'],
+    ['admin', 'Boundaries & administration']
   ];
-
+  const THEME = {
+    toilet_acc: 'social', toilet: 'social', school: 'social', college: 'social', hospital: 'social', phc: 'social', anganwadi: 'social', water: 'social', govt: 'social', slum: 'social',
+    bus: 'roads', rail: 'roads', station: 'roads', metro: 'roads', pipeline: 'infra', power: 'infra', park: 'land', forest: 'land', tree: 'land', river: 'water', stream: 'water', waterbody: 'water',
+    wris_flood: 'water', wris_waterbody: 'water', wris_reservoir: 'water', wris_gw: 'water', wris_gwr: 'water', wris_drought: 'hazard', wris_wetland: 'water', wris_tree: 'land', wris_lulc: 'land', wris_quake: 'hazard', wris_glacial: 'hazard', wris_tribal: 'admin',
+    la_seismic: 'hazard', la_imd: 'hazard', la_hgj: 'social', la_school: 'social', la_hosp: 'social', la_police: 'social', la_smart: 'admin', la_basin: 'water', la_agro: 'land', la_ramsar: 'water', la_power: 'infra', la_rural: 'social',
+    la_toll: 'roads', la_fuel: 'roads', la_rto: 'roads', la_ilr: 'water', la_mines: 'infra', la_cement: 'infra', la_solar: 'infra', la_wind: 'infra',
+    landcover: 'land', soil: 'land', gsw: 'water', gswchange: 'water', nfhs: 'social', districts: 'admin', states: 'admin'
+  };
   const OSM = [
     ['toilet_acc', 'ppl', 'Accessible toilets', '#0f766e', 'pt', 12, 'nwr["amenity"="toilets"]["wheelchair"~"yes|designated|limited"]', 'Thin'],
     ['toilet', 'ppl', 'Public toilets (all)', '#14b8a6', 'pt', 12, 'nwr["amenity"="toilets"]', 'Patchy'],
@@ -29,11 +37,10 @@ window.SAHAJ_CFG = (() => {
     ['govt', 'ppl', 'Govt offices, post offices, banks & police', '#475569', 'pt', 12, 'nwr["office"="government"];nwr["amenity"~"^(post_office|bank|townhall|courthouse|police)$"]', 'Fair'],
     ['slum', 'ppl', 'Mapped slums & informal settlements', '#a16207', 'area', 12, 'nwr["residential"~"slum|informal"];nwr["informal"="yes"];nwr["landuse"="residential"]["name"~"slum|jhuggi|झुग्गी",i];nwr["place"]["name"~"slum|jhuggi|झुग्गी",i]', 'Very thin'],
     ['bus', 'trn', 'Bus stops & bus stations', '#16a34a', 'pt', 13, 'nwr["highway"="bus_stop"];nwr["amenity"="bus_station"]', 'Patchy'],
-    ['rail', 'trn', 'Railway lines', '#3f3f46', 'line', 9, 'way["railway"="rail"]', 'Good'],
     ['station', 'trn', 'Railway stations', '#18181b', 'pt', 10, 'nwr["railway"~"^(station|halt)$"]["station"!~"subway|light_rail|monorail"]', 'Good'],
     ['metro', 'trn', 'Metro & light rail', '#c026d3', 'mix', 10, 'way["railway"~"^(subway|light_rail|monorail)$"];nwr["station"~"^(subway|light_rail|monorail)$"]', 'Good'],
-    ['pipeline', 'inf', 'Pipelines (water, gas, oil)', '#b45309', 'line', 10, 'way["man_made"="pipeline"]', 'Thin'],
-    ['power', 'inf', 'Power lines', '#ca8a04', 'line', 10, 'way["power"~"^(line|minor_line)$"]', 'Fair'],
+    ['pipeline', 'inf', 'Pipelines (water, gas, oil)', '#b45309', 'line', 8, 'way["man_made"="pipeline"]', 'Thin'],
+    ['power', 'inf', 'Power lines', '#ca8a04', 'line', 9, 'way["power"~"^(line|minor_line)$"]', 'Fair'],
     ['park', 'grn', 'Parks & gardens', '#22c55e', 'area', 12, 'nwr["leisure"~"^(park|garden)$"]', 'Fair'],
     ['forest', 'grn', 'Forests & woods (OSM)', '#166534', 'area', 10, 'nwr["landuse"="forest"];nwr["natural"="wood"]', 'Fair'],
     ['tree', 'grn', 'Mapped trees', '#4d7c0f', 'pt', 15, 'node["natural"="tree"]', 'Thin'],
@@ -67,8 +74,27 @@ window.SAHAJ_CFG = (() => {
     ['la_agro', LA + 'MapAgro_Climatic_Regions/MapServer', 'Agro-climatic regions', LAS + ' (Planning Commission zones)', 'The 15 agro-climatic regions used in farm planning.'],
     ['la_ramsar', LA + 'India/RAMSAR_Wetland_Sites_Area/MapServer', 'Ramsar wetlands', LAS + ' (MoEFCC)', 'Wetlands of international importance.'],
     ['la_power', LA + 'India/Power_Plants/MapServer', 'Power plants', LAS + ' (CEA)', 'Thermal, hydro and nuclear power plants.'],
-    ['la_rural', LA + 'India/DT_Rural_Population_2021_23/MapServer', 'Rural population by district (2021-23)', LAS, 'Rural population estimates by district.']
+    ['la_rural', LA + 'India/DT_Rural_Population_2021_23/MapServer', 'Rural population by district (2021-23)', LAS, 'Rural population estimates by district.'],
+    ['la_toll', LA + 'India_Toll/MapServer', 'Toll plazas on national highways', LAS + ' (NHAI)', 'Toll plazas with names and locations.'],
+    ['la_fuel', LA + 'Oil_Industry_Fuel_Infrastructure_Retail_Outlets/MapServer', 'Fuel retail outlets', LAS + ' (oil companies, MoPNG)', 'Petrol pumps and fuel infrastructure.'],
+    ['la_rto', LA + 'RTO_Location_India/MapServer', 'RTO offices', LAS + ' (MoRTH)', 'Regional transport offices.'],
+    ['la_ilr', LA + 'Inter_basin_Transfer_Link/MapServer', 'River interlinking links (proposed)', LAS + ' (National Water Development Agency)', 'Planned inter-basin water transfer links.'],
+    ['la_mines', LA + 'Mines/MapServer', 'Mines', LAS + ' (Ministry of Mines / IBM)', 'Mine locations.'],
+    ['la_cement', LA + 'Cement_Plants_in_India_2024/MapServer', 'Cement plants (2024)', LAS, 'Cement plant locations.'],
+    ['la_solar', LA + 'India/Solar_Power_Project_India/MapServer', 'Solar power projects', LAS + ' (MNRE)', 'Solar parks and projects.'],
+    ['la_wind', LA + 'India/Wind_Turbine_Location/MapServer', 'Wind turbines', LAS + ' (MNRE)', 'Wind turbine locations.']
   ].map(([id, url, name, src, info]) => ({ id, g: 'govlive', name, url, src, info, kind: 'arcgis', cov: 'Live from the publisher' }));
+
+  const VT = [
+    { id: 'vt_exp', name: 'Expressways', col: '#f43f5e', w: [5, 1.6, 12, 5], f: ['==', ['get', 'class'], 'motorway'], info: 'Access-controlled expressways such as the Yamuna, Purvanchal and Mumbai-Pune expressways.' },
+    { id: 'vt_nh', name: 'National highways', col: '#fb923c', w: [5, 1.2, 12, 4], f: ['==', ['get', 'class'], 'trunk'], info: 'National highways and other trunk roads. Turn on "Highway numbers" to read NH codes.' },
+    { id: 'vt_sh', name: 'State highways & main roads', col: '#facc15', w: [6, .8, 12, 3], f: ['==', ['get', 'class'], 'primary'], info: 'State highways and other main roads.' },
+    { id: 'vt_mdr', name: 'District roads', col: '#a3e635', w: [8, .6, 14, 2.5], f: ['==', ['get', 'class'], 'secondary'], info: 'Major district roads and other secondary roads.', minz: 7 },
+    { id: 'vt_local', name: 'Local streets', col: '#cbd5e1', w: [11, .4, 16, 2], f: ['in', ['get', 'class'], ['literal', ['tertiary', 'minor']]], info: 'Smaller roads and streets. Shown from city zoom.', minz: 11 },
+    { id: 'vt_rail', name: 'Railway lines', col: '#e2e8f0', w: [5, .8, 12, 2.5], f: ['==', ['get', 'class'], 'rail'], dash: [3, 2], info: 'Indian Railways tracks at every zoom.' },
+    { id: 'vt_ref', name: 'Highway numbers (NH, SH)', col: '#fb923c', lbl: true, info: 'Road numbers such as NH 48 and SH 22 written along the road.' },
+    { id: 'vt_air', name: 'Airports', col: '#38bdf8', pt: true, info: 'Airports and airstrips.' }
+  ].map(l => Object.assign({ g: 'roads', kind: 'vt', src: 'OpenStreetMap contributors via OpenFreeMap vector tiles', cov: 'Good' }, l));
 
   const RASTERS = [
     { id: 'landcover', g: 'grn', name: 'Land cover 10 m (ESA WorldCover 2021)', kind: 'raster', tiles: ['https://services.terrascope.be/wms/v2?service=WMS&request=GetMap&version=1.3.0&layers=WORLDCOVER_2021_MAP&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=512&height=512&bbox={bbox-epsg-3857}'], size: 512, op: .7, src: 'ESA WorldCover (CC BY 4.0)', info: 'What covers every 10 m square: trees dark green, crops pink, built-up red, water blue.', leg: [['Trees', '#006400'], ['Shrubs', '#ffbb22'], ['Grass', '#ffff4c'], ['Crops', '#f096ff'], ['Built-up', '#fa0000'], ['Bare', '#b4b4b4'], ['Water', '#0064c8'], ['Wetland', '#0096a0'], ['Mangroves', '#00cf75']] },
@@ -78,7 +104,7 @@ window.SAHAJ_CFG = (() => {
   ];
 
   const BUNDLED = [
-    { id: 'nfhs', g: 'gov', name: 'District health, gender and living conditions (NFHS-5, 2019-21)', kind: 'nfhs', file: 'data/nfhs5_districts.geojson', meta: 'data/nfhs5_districts.meta.json', src: 'National Family Health Survey 5, MoHFW / IIPS. District factsheets, compiled by SaiSiddhardhaKalla/NFHS; Census 2011 district shapes', info: 'Pick an indicator below the layer list. Districts are coloured from worst (dark red) to best (dark teal). Click a district for its full card with the change since NFHS-4 (2015-16).' },
+    { id: 'nfhs', g: 'gov', name: 'NFHS-5 district health & living (2019-21)', kind: 'nfhs', file: 'data/nfhs5_districts.geojson', meta: 'data/nfhs5_districts.meta.json', src: 'National Family Health Survey 5, MoHFW / IIPS. District factsheets, compiled by SaiSiddhardhaKalla/NFHS; Census 2011 district shapes', info: 'Pick an indicator below the layer list. Districts are coloured from worst (dark red) to best (dark teal). Click a district for its full card with the change since NFHS-4 (2015-16).' },
     { id: 'districts', g: 'gov', name: 'District boundaries (2023)', kind: 'outline', file: 'data/districts_2023.geojson', col: '#7c2d12', w: .8, src: 'District shapes with LGD codes, compiled by datta07/INDIAN-SHAPEFILES', info: 'The 820 districts as of 2023, including districts created after the Census.' },
     { id: 'states', g: 'gov', name: 'State and UT boundaries', kind: 'outline', file: 'data/states.geojson', col: '#111827', w: 1.6, src: 'State shapes with LGD codes, compiled by datta07/INDIAN-SHAPEFILES', info: 'States and Union Territories, following the Survey of India depiction.' }
   ];
@@ -89,5 +115,11 @@ window.SAHAJ_CFG = (() => {
     ['Yamuna floodplain, Delhi', 77.26, 28.62, 13, 55, 0], ['Kedarnath valley', 79.066, 30.735, 12.5, 72, 200], ['Bulandshahr', 77.85, 28.405, 12.5, 45, 0]
   ];
 
-  return { GROUPS, OSM, LIVE, RASTERS, BUNDLED, PLACES };
+  // Fill in theme (t) and source type (s) for every layer.
+  for (const l of [...OSM, ...LIVE, ...RASTERS, ...BUNDLED, ...VT]) {
+    l.t = THEME[l.id] || l.g || 'social';
+    l.s = l.kind === 'osm' || l.kind === 'vt' ? 'osm' : l.kind === 'raster' ? 'sat' : 'gov';
+  }
+  for (const l of VT) l.t = 'roads';
+  return { GROUPS, OSM, LIVE, RASTERS, BUNDLED, VT, PLACES };
 })();

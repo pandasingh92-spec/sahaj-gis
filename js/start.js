@@ -5,6 +5,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const A = window.SAHAJ, C = window.SAHAJ_CFG;
 
 const LESSONS = [
+  ['Finding layers', `<p>Layers are sorted into themes: people and social services, roads and transport, infrastructure, water, land, hazards and boundaries. Type in the filter box (for example "highway" or "flood"), or tap <b>Government</b> to see only official Government of India data. <b>On now</b> shows what is switched on.</p>`],
   ['Moving around the 3D map', `<ul><li><b>Drag</b> to move. <b>Scroll</b> or pinch to zoom.</li><li><b>Right-drag</b> (or Ctrl + drag, or two fingers on a phone) to tilt and turn, like Google Earth.</li><li>Keyboard flying: <b>W A S D</b> to glide, <b>Q E</b> to turn, <b>R F</b> to tilt, <b>Z X</b> to zoom.</li><li>The compass button (top right) puts north back up. "Take a tour of India" flies you through sample places.</li></ul>`],
   ['What is GIS, in one minute', `<p>A GIS is a map where every dot, line and shape carries information you can count and compare. Instead of only looking, you ask questions: <i>Which districts of UP have the most child marriage? How many schools are within 1 km of this slum? Which villages sit lower than the river?</i></p>`],
   ['Try it: which districts need the most attention?', `<ol><li>Open the <b>Districts</b> tab.</li><li>Pick an indicator, for example "Married before 18".</li><li>Set "Rank districts in" to your state. The worst ten are listed; click one to fly there and read its full card.</li><li>Tick "Raise districts in 3D" and tilt the map: the tallest districts have the biggest problem.</li></ol><p>The figures come from the Government of India's National Family Health Survey 5 (2019-21).</p>`],
@@ -26,21 +27,21 @@ const NEXT = [
   ['Real walking distance', 'Route along actual roads instead of straight lines.']
 ];
 function sources() {
-  const row = l => `<tr><td>${esc(l.name)}</td><td>${esc(l.src)}</td><td>${l.kind === 'bundled' || l.kind === 'nfhs' || l.kind === 'outline' ? 'Downloaded, in this app' : l.kind === 'arcgis' ? 'Live service' : 'Live'}</td></tr>`;
+  const row = l => `<tr><td>${esc(l.name)}</td><td>${esc(l.src)}</td><td>${l.kind === 'bundled' || l.kind === 'nfhs' || l.kind === 'outline' ? 'Downloaded, in this app' : l.kind === 'arcgis' ? 'Live government service' : l.kind === 'vt' ? 'Live map tiles' : 'Live'}</td></tr>`;
   $('#tab-sources').innerHTML = `<h2>Where the data comes from</h2><p class="lead">Government of India data first, then open global data. Check coverage before you quote a number.</p>
-   ${C.GROUPS.map(([g, gn]) => `<h3>${esc(gn)}</h3><div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Source</th><th>How it loads</th></tr></thead><tbody>${[...C.BUNDLED, ...C.LIVE, ...C.OSM, ...C.RASTERS].filter(l => l.g === g).map(row).join('')}</tbody></table></div>`).join('')}
+   ${C.GROUPS.map(([g, gn]) => `<h3>${esc(gn)}</h3><div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Source</th><th>How it loads</th></tr></thead><tbody>${[...C.BUNDLED, ...C.LIVE, ...C.VT, ...C.OSM, ...C.RASTERS].filter(l => l.t === g).map(row).join('')}</tbody></table></div>`).join('')}
    <h3>Background maps</h3><p class="note">Satellite: Esri World Imagery. Streets 3D and labels: OpenFreeMap (OpenStreetMap data). Terrain: OpenTopoMap and AWS Terrain Tiles. Weather, wind and river flow: Open-Meteo (GloFAS). India's boundary: Survey of India depiction; the basemap's own country borders are hidden.</p>
    <h3>Coming next</h3><ul>${NEXT.map(n => `<li><b>${esc(n[0])}.</b> ${esc(n[1])}</li>`).join('')}</ul>
    <p class="note">Live government services are run by their publishers and can be slow or offline. A layer that says "source not answering" is usually down at the source.</p>`;
 }
 sources();
 
-const pill = $('#pill');
+const pill = $('#pill'); const setPill = (t, cls) => { pill.querySelector('span').textContent = t; pill.className = cls || ''; };
 function banner(html) { const b = $('#banner'); b.innerHTML = html; b.hidden = !html; }
-function goLive(mode) { A.NET.mode = mode; pill.textContent = mode === 'desktop' ? 'Mac app · live data' : 'Live data'; banner(''); A.reload(); }
+function goLive(mode) { A.NET.mode = mode; setPill(mode === 'desktop' ? 'Mac app · live' : 'Live data', 'live'); banner(''); A.reload(); }
 async function start() {
   try { const r = await A.fetchT('https://api.open-meteo.com/v1/elevation?latitude=28.61&longitude=77.21', 8000); if (r.ok) { goLive('direct'); return; } } catch (e) {}
-  A.NET.mode = 'offline'; pill.textContent = 'Offline in this view'; A.reload();
+  A.NET.mode = 'offline'; setPill('Offline view', 'off'); A.reload();
   const use = window.claude && window.claude.use; const wait = p => Promise.race([p.catch(() => null), new Promise(r => setTimeout(() => r(null), 9000))]);
   const desk = use ? await wait(window.claude.use('desktop')) : null; const dl = use ? await wait(window.claude.use('downloads')) : null;
   if (dl) A.setDL(dl);

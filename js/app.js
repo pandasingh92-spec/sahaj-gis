@@ -58,7 +58,7 @@ try { map.addControl(new maplibregl.FullscreenControl(), 'top-right'); map.addCo
 map.on('moveend', () => { const c = map.getCenter(); store.view = { c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2), p: Math.round(map.getPitch()), b: Math.round(map.getBearing()) }; save(); });
 
 const S = { on: new Set(store.on || ['nfhs', 'states']), data: {}, got: {}, busy: {}, err: {}, user: [], tool: 'info', nfhs: null, meta: [], ind: store.ind || 'sanit' };
-const ALL = [...C.BUNDLED, ...C.LIVE, ...C.OSM, ...C.RASTERS];
+const ALL = [...C.BUNDLED, ...C.LIVE, ...C.VT, ...C.OSM, ...C.RASTERS];
 const byId = id => ALL.find(l => l.id === id);
 let firstSymbol;
 function firstSymbolId() { const ls = map.getStyle().layers || []; const f = ls.find(l => l.type === 'symbol'); return f ? f.id : undefined; }
@@ -106,37 +106,54 @@ async function addOutline() {
 }
 
 /* ---------------- layer list ---------------- */
-function sw(l) {
-  if (l.kind === 'arcgis') return '<span class="sw ar" style="background:linear-gradient(135deg,#ff9933,#fff 50%,#138808)"></span>';
-  if (l.kind === 'raster' || l.kind === 'nfhs') return '<span class="sw rs"></span>';
-  if (l.kind === 'outline') return `<span class="sw ln" style="background:${l.col}"></span>`;
+function dot(l) {
+  if (l.kind === 'arcgis') return '<span class="dot gv"></span>';
+  if (l.kind === 'raster' || l.kind === 'nfhs') return '<span class="dot rs"></span>';
+  if (l.kind === 'outline' || (l.kind === 'vt' && !l.pt && !l.lbl)) return `<span class="dot ln" style="background:${l.col}"></span>`;
   const cls = l.geom === 'line' || l.geom === 'mix' ? 'ln' : l.geom === 'area' ? 'ar' : '';
-  return `<span class="sw ${cls}" style="background:${l.col}"></span>`;
+  return `<span class="dot ${cls}" style="background:${l.col}"></span>`;
 }
+const TAGS = { gov: 'Govt', osm: 'OSM', sat: 'Satellite' };
+const openGroups = new Set(store.groups || ['social', 'roads']);
+let srcFilter = 'all';
 function renderList() {
-  $('#layerList').innerHTML = C.GROUPS.map(([g, gn]) => `<details class="grp" ${['gov', 'govlive'].includes(g) || ALL.some(l => l.g === g && S.on.has(l.id)) ? 'open' : ''}><summary>${esc(gn)}</summary>` +
-    ALL.filter(l => l.g === g).map(l => `<div class="row" data-id="${l.id}">
-      <input type="checkbox" id="cb-${l.id}" ${S.on.has(l.id) ? 'checked' : ''}>${sw(l)}
-      <label for="cb-${l.id}">${esc(l.name)}</label>
-      <span style="display:flex;gap:6px;align-items:center"><span class="st" id="st-${l.id}"></span><button class="ib" aria-label="About ${esc(l.name)}" data-more="${l.id}">i</button></span>
+  $('#layerList').innerHTML = C.GROUPS.map(([g, gn]) => `<details class="grp" data-g="${g}" ${openGroups.has(g) ? 'open' : ''}><summary>${esc(gn)}<span class="gc" id="gc-${g}"></span></summary>` +
+    ALL.filter(l => l.t === g).map(l => `<div class="row" data-id="${l.id}">
+      <input type="checkbox" class="sw-in" id="cb-${l.id}" ${S.on.has(l.id) ? 'checked' : ''} aria-label="${esc(l.name)}">
+      <label for="cb-${l.id}">${dot(l)}<span>${esc(l.name)}</span></label>
+      <span class="meta"><span class="st" id="st-${l.id}"></span><span class="tag ${l.s}">${TAGS[l.s]}</span><button class="ib" aria-label="About ${esc(l.name)}" data-more="${l.id}">i</button></span>
       <div class="more" id="more-${l.id}" hidden>${esc(l.info || '')} <br><span class="note">Source: ${esc(l.src)}${l.cov ? ' · Coverage: ' + esc(l.cov) : ''}</span></div>
       ${(l.kind === 'raster' || l.kind === 'arcgis') ? `<div class="op" id="op-${l.id}" ${S.on.has(l.id) ? '' : 'hidden'}>See-through <input type="range" min="0.1" max="1" step="0.05" value="${l.op || .8}" data-op="${l.id}" aria-label="Opacity"></div>` : ''}
       ${l.leg ? `<div class="leg" id="leg-${l.id}" ${S.on.has(l.id) ? '' : 'hidden'}>${l.leg.map(x => `<span style="--c:${x[1]}">${esc(x[0])}</span>`).join('')}</div>` : ''}
       ${l.kind === 'arcgis' ? `<div class="legimg" id="leg-${l.id}" hidden></div>` : ''}
     </div>`).join('') + '</details>').join('');
+  applyFilter();
 }
+function applyFilter() {
+  const q = ($('#lf').value || '').trim().toLowerCase();
+  for (const [g] of C.GROUPS) {
+    const det = document.querySelector(`details.grp[data-g="${g}"]`); if (!det) continue; let shown = 0, on = 0;
+    det.querySelectorAll('.row').forEach(r => { const l = byId(r.dataset.id); const ok = (!q || (l.name + ' ' + (l.info || '') + ' ' + l.src).toLowerCase().includes(q)) && (srcFilter === 'all' || (srcFilter === 'on' ? S.on.has(l.id) : l.s === srcFilter)); r.hidden = !ok; r.classList.toggle('is-on', S.on.has(l.id)); if (ok) shown++; if (S.on.has(l.id)) on++; });
+    det.hidden = !shown; if (q || srcFilter !== 'all') det.open = true;
+    const gc = $('#gc-' + g); gc.textContent = on ? on + ' on' : shown + (q || srcFilter !== 'all' ? ' match' : ''); gc.classList.toggle('on', !!on);
+  }
+  $('#onCount').textContent = S.on.size + ' on';
+}
+$('#lf').addEventListener('input', applyFilter);
+$('#srcChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; srcFilter = b.dataset.s; document.querySelectorAll('#srcChips button').forEach(x => x.setAttribute('aria-pressed', x === b)); applyFilter(); });
+$('#layerList').addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.g || $('#lf').value || srcFilter !== 'all') return; d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g); store.groups = [...openGroups]; save(); }, true);
 renderList();
 $('#layerList').addEventListener('click', e => { const m = e.target.closest('[data-more]'); if (m) { const d = $('#more-' + m.dataset.more); d.hidden = !d.hidden; } });
 $('#layerList').addEventListener('change', e => { const t = e.target; if (t.type === 'checkbox') { const id = t.id.slice(3); t.checked ? turnOn(id) : turnOff(id); } });
 $('#layerList').addEventListener('input', e => { const id = e.target.dataset.op; if (!id) return; const lid = byId(id).kind === 'arcgis' ? 'gl-' + id : 'r-' + id; if (map.getLayer(lid)) map.setPaintProperty(lid, 'raster-opacity', +e.target.value); });
 function setSt(id, txt, err) { const el = $('#st-' + id); if (el) { el.textContent = txt; el.classList.toggle('err', !!err); } }
-function turnOn(id) { S.on.add(id); store.on = [...S.on]; save(); const op = $('#op-' + id), lg = $('#leg-' + id); if (op) op.hidden = false; if (lg && byId(id).kind !== 'arcgis') lg.hidden = false; if (map.isStyleLoaded()) addToMap(id); else map.once('idle', () => addToMap(id)); }
+function turnOn(id) { S.on.add(id); store.on = [...S.on]; save(); applyFilter(); const op = $('#op-' + id), lg = $('#leg-' + id); if (op) op.hidden = false; if (lg && byId(id).kind !== 'arcgis') lg.hidden = false; if (map.isStyleLoaded()) addToMap(id); else map.once('idle', () => addToMap(id)); }
 function turnOff(id) {
-  S.on.delete(id); store.on = [...S.on]; save();
+  S.on.delete(id); store.on = [...S.on]; save(); applyFilter();
   for (const l of (map.getStyle().layers || [])) if (l.id.startsWith(prefix(id))) map.removeLayer(l.id);
   const op = $('#op-' + id), lg = $('#leg-' + id); if (op) op.hidden = true; if (lg) lg.hidden = true; setSt(id, '');
 }
-const prefix = id => { const l = byId(id); return (l.kind === 'osm' ? 'osm-' : l.kind === 'arcgis' ? 'gl-' : l.kind === 'raster' ? 'r-' : 'b-') + id; };
+const prefix = id => { const l = byId(id); return (l.kind === 'osm' ? 'osm-' : l.kind === 'arcgis' ? 'gl-' : l.kind === 'raster' ? 'r-' : l.kind === 'vt' ? 'vt-' : 'b-') + id; };
 $('#clearLayers').addEventListener('click', () => { [...S.on].forEach(id => { turnOff(id); const cb = $('#cb-' + id); if (cb) cb.checked = false; }); });
 
 function addToMap(id) {
@@ -145,6 +162,7 @@ function addToMap(id) {
   if (l.kind === 'nfhs') return addNFHS();
   if (l.kind === 'outline') return addOutlineLayer(l);
   if (NET.mode === 'offline') { setSt(id, 'needs live mode', true); return; }
+  if (l.kind === 'vt') return addVT(l);
   if (l.kind === 'raster') {
     if (!map.getSource('r-' + id)) map.addSource('r-' + id, { type: 'raster', tiles: l.tiles, tileSize: l.size || 256, maxzoom: l.maxz || 20, attribution: l.src });
     if (!map.getLayer('r-' + id)) map.addLayer({ id: 'r-' + id, type: 'raster', source: 'r-' + id, paint: { 'raster-opacity': l.op } }, firstSymbol);
@@ -170,6 +188,24 @@ async function arcLegend(l) {
     for (const ly of j.layers || []) for (const it of ly.legend || []) if (items.length < 14 && it.imageData) items.push(`<span><img alt="" src="data:${esc(it.contentType || 'image/png')};base64,${esc(it.imageData)}">${esc(it.label || ly.layerName)}</span>`);
     box.innerHTML = items.join(''); box.hidden = !items.length || !S.on.has(l.id); box.dataset.done = 1;
   } catch (e) {}
+}
+
+/* ---------------- roads, rail and airports from OpenFreeMap vector tiles ---------------- */
+function addVT(l) {
+  if (!map.getSource('vtsrc')) map.addSource('vtsrc', { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap contributors, OpenFreeMap' });
+  const id = 'vt-' + l.id; if (map.getLayer(id)) return;
+  if (l.lbl) {
+    if (!hasGlyphs()) { setSt(l.id, 'needs a labelled map', true); return; }
+    map.addLayer({ id, type: 'symbol', source: 'vtsrc', 'source-layer': 'transportation_name', minzoom: 6, filter: ['all', ['has', 'ref'], ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary']]]], layout: { 'symbol-placement': 'line', 'symbol-spacing': 400, 'text-field': ['get', 'ref'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-rotation-alignment': 'viewport', 'text-padding': 6 }, paint: { 'text-color': '#111827', 'text-halo-color': '#fdba74', 'text-halo-width': 3 } });
+  } else if (l.pt) {
+    map.addLayer({ id, type: 'circle', source: 'vtsrc', 'source-layer': 'aerodrome_label', paint: { 'circle-color': l.col, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3, 10, 7], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+    if (hasGlyphs()) map.addLayer({ id: id + '-lbl', type: 'symbol', source: 'vtsrc', 'source-layer': 'aerodrome_label', minzoom: 7, layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top' }, paint: { 'text-color': '#e0f2fe', 'text-halo-color': 'rgba(0,0,0,.8)', 'text-halo-width': 1.2 } });
+  } else {
+    const p = { 'line-color': l.col, 'line-width': ['interpolate', ['linear'], ['zoom'], l.w[0], l.w[1], l.w[2], l.w[3]], 'line-opacity': .92 };
+    if (l.dash) p['line-dasharray'] = l.dash;
+    map.addLayer({ id, type: 'line', source: 'vtsrc', 'source-layer': 'transportation', minzoom: l.minz || 0, filter: ['all', l.f, ['!=', ['get', 'brunnel'], 'tunnel']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: p }, firstSymbol);
+  }
+  setSt(l.id, l.minz && map.getZoom() < l.minz ? 'zoom in to see' : 'on');
 }
 
 /* ---------------- bundled government data ---------------- */
@@ -246,7 +282,8 @@ function ranks() {
 }
 $('#rankOut').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) showDistrict(S.nfhs.features[+b.dataset.i], true); });
 function bbox(fs) { let a = [180, 90, -180, -90]; const w = c => { if (typeof c[0] === 'number') { a[0] = Math.min(a[0], c[0]); a[1] = Math.min(a[1], c[1]); a[2] = Math.max(a[2], c[0]); a[3] = Math.max(a[3], c[1]); } else c.forEach(w); }; fs.forEach(f => w(f.geometry.coordinates)); return a; }
-function fitTo(fs) { if (!fs.length) return; const b = bbox(fs); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 50, pitch: 40, duration: 1800 }); }
+function pad() { const wide = innerWidth > 820, p = $('#panel'); const pw = wide && !p.classList.contains('min') ? p.offsetWidth + 24 : 20; return wide ? { top: 90, bottom: 50, left: pw + 10, right: 70 } : { top: 130, bottom: innerHeight * .5, left: 20, right: 20 }; }
+function fitTo(fs) { if (!fs.length) return; const b = bbox(fs); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad(), pitch: 40, duration: 1800 }); }
 function showDistrict(f, fly) {
   const p = f.properties; tab('districts');
   if (map.getLayer('b-nfhs-sel')) map.setFilter('b-nfhs-sel', ['==', ['get', '_i'], p._i]);
@@ -337,12 +374,12 @@ let searchShape = null;
 $('#searchForm').addEventListener('submit', async e => {
   e.preventDefault(); const q = $('#q').value.trim(); if (!q) return; const box = $('#results');
   box.hidden = false;
-  if (NET.mode === 'offline') { const hits = S.nfhs ? S.nfhs.features.filter(f => (f.properties.district + ' ' + f.properties.state).toLowerCase().includes(q.toLowerCase())).slice(0, 7) : []; S.results = hits.map(f => ({ local: f })); box.innerHTML = hits.length ? hits.map((f, i) => `<button data-i="${i}">${esc(f.properties.district)}<small>${esc(f.properties.state)} · district (offline search)</small></button>`).join('') : '<p style="padding:10px 14px">Offline here, search covers district names only.</p>'; return; }
+  if (NET.mode === 'offline') { const hits = S.nfhs ? S.nfhs.features.filter(f => (f.properties.district + ' ' + f.properties.state).toLowerCase().includes(q.toLowerCase())).slice(0, 7) : []; S.results = hits.map(f => ({ local: f })); box.innerHTML = hits.length ? hits.map((f, i) => `<button type="button" data-i="${i}">${esc(f.properties.district)}<small>${esc(f.properties.state)} · district (offline search)</small></button>`).join('') : '<p style="padding:10px 14px">Offline here, search covers district names only.</p>'; return; }
   box.innerHTML = '<p style="padding:10px 14px">Searching…</p>';
   try {
     const r = await getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=7&polygon_geojson=1&polygon_threshold=0.0005&accept-language=en&q=' + encodeURIComponent(q), 20000);
     if (!r.length) { box.innerHTML = '<p style="padding:10px 14px">No place found. Try adding the district or state.</p>'; return; }
-    S.results = r; box.innerHTML = r.map((x, i) => { const p = String(x.display_name).split(','); return `<button data-i="${i}">${esc(p[0])}<small>${esc(p.slice(1, 4).join(',').trim())} · ${esc(String(x.type).replace(/_/g, ' '))}</small></button>`; }).join('');
+    S.results = r; box.innerHTML = r.map((x, i) => { const p = String(x.display_name).split(','); return `<button type="button" data-i="${i}">${esc(p[0])}<small>${esc(p.slice(1, 4).join(',').trim())} · ${esc(String(x.type).replace(/_/g, ' '))}</small></button>`; }).join('');
   } catch (err) { box.innerHTML = '<p style="padding:10px 14px">Search did not respond. Try again in a moment.</p>'; }
 });
 $('#results').addEventListener('click', e => {
@@ -350,7 +387,7 @@ $('#results').addEventListener('click', e => {
   if (x.local) { showDistrict(x.local, true); return; }
   const shape = x.geojson && /Polygon/.test(x.geojson.type) ? { type: 'Feature', geometry: x.geojson, properties: {} } : null;
   searchShape = shape; drawSearch();
-  if (shape) fitTo([shape]); else { const bb = x.boundingbox.map(Number); map.fitBounds([[bb[2], bb[0]], [bb[3], bb[1]]], { maxZoom: 16, pitch: 50, duration: 2500 }); }
+  if (shape) fitTo([shape]); else { const bb = x.boundingbox.map(Number); map.fitBounds([[bb[2], bb[0]], [bb[3], bb[1]]], { maxZoom: 16, pitch: 50, duration: 2500, padding: pad() }); }
   toast(String(x.display_name).split(',')[0] + (shape ? ': boundary drawn in orange' : ''));
 });
 function drawSearch() { const s = map.getSource('search'); if (s) s.setData(searchShape || { type: 'FeatureCollection', features: [] }); }
@@ -372,8 +409,14 @@ function fly() {
 }
 
 /* ---------------- tabs ---------------- */
-function tab(name) { document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name)); document.querySelectorAll('.tab').forEach(t => t.hidden = t.id !== 'tab-' + name); }
-document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tab(b.dataset.tab); });
+function tab(name) { document.querySelectorAll('#rail button[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name)); document.querySelectorAll('.tab').forEach(t => t.hidden = t.id !== 'tab-' + name); setMin(false); }
+function setMin(m) { $('#panel').classList.toggle('min', m); $('#collapse').setAttribute('aria-expanded', !m); $('#collapse').setAttribute('aria-label', m ? 'Show the side panel' : 'Hide the side panel'); store.min = m; save(); }
+$('#rail').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'collapse') setMin(!$('#panel').classList.contains('min')); else tab(b.dataset.tab); });
+if (store.min) setMin(true);
+const hudLL = $('#hudLL'), hudZ = $('#hudZ');
+map.on('mousemove', e => { hudLL.textContent = `${e.lngLat.lat.toFixed(4)}° N  ${e.lngLat.lng.toFixed(4)}° E`; });
+const hudView = () => { hudZ.textContent = `zoom ${map.getZoom().toFixed(1)} · tilt ${Math.round(map.getPitch())}° · heading ${Math.round((map.getBearing() + 360) % 360)}°`; };
+map.on('move', hudView); hudView();
 
 /* ---------------- tools ---------------- */
 const EMPTY = { type: 'FeatureCollection', features: [] };

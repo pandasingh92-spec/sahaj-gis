@@ -4,75 +4,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sahaj GIS</title>
-<meta name="claude:search" content="Sahaj GIS is a 3D map of India in the spirit of Google Earth, built for social research and urban planning. You fly over a globe with real terrain and 3D buildings, switch on Government of India layers such as NFHS-5 district health and gender indicators, flood and groundwater maps from India-WRIS, Har Ghar Jal tap coverage and earthquake zones, plus OpenStreetMap schools, health centres, toilets and transport, and run simple analyses like nearest services, walking radius and flood what-if.">
+<meta name="claude:search" content="Sahaj GIS is a 3D map of India in the spirit of Google Earth, built for social research and urban planning, with a clean dark glass interface floating over the globe. You fly over terrain and 3D buildings, filter themed layers such as NFHS-5 district indicators, India-WRIS flood and groundwater maps, expressways, national highways, railways, pipelines, toll plazas, schools and health centres, and run analyses like nearest services, walking radius and flood what-if.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header>
- <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#fff"/><path d="M17 6c-4.4 0-8 3.4-8 7.8 0 5.6 8 14.2 8 14.2s8-8.6 8-14.2C25 9.4 21.4 6 17 6z" fill="#9a3412"/><circle cx="17" cy="14" r="3.2" fill="#fff"/></svg>
- <div><b>Sahaj GIS</b><small>3D social GIS for India</small></div></div>
+<div id="map" role="application" aria-label="3D map of India"></div>
+
+<header id="top" class="glass">
+ <div class="brand"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a45"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs><circle cx="17" cy="17" r="16" fill="url(#lg)"/><path d="M17 7c-4.1 0-7.4 3.1-7.4 7.2 0 5.2 7.4 13.1 7.4 13.1s7.4-7.9 7.4-13.1C24.4 10.1 21.1 7 17 7z" fill="#0b0f14"/><circle cx="17" cy="14.2" r="2.9" fill="#fff"/></svg>
+  <span><b>Sahaj GIS</b><small>India, in 3D</small></span></div>
  <form id="searchForm" role="search" autocomplete="off">
+  <svg class="sic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   <input id="q" type="search" placeholder="Fly to a city, district, ward or village" aria-label="Search a place in India">
   <button type="submit">Fly</button>
-  <div id="results" hidden></div>
+  <div id="results" class="glass" hidden></div>
  </form>
- <span id="pill">Starting…</span>
+ <span id="pill"><i></i><span>Starting</span></span>
 </header>
-<div id="app">
- <aside>
-  <nav role="tablist">
-   <button role="tab" data-tab="layers" aria-selected="true">Layers</button>
-   <button role="tab" data-tab="districts" aria-selected="false">Districts</button>
-   <button role="tab" data-tab="tools" aria-selected="false">Analyse</button>
-   <button role="tab" data-tab="mydata" aria-selected="false">My data</button>
-   <button role="tab" data-tab="learn" aria-selected="false">Learn</button>
-   <button role="tab" data-tab="sources" aria-selected="false">Sources</button>
-  </nav>
+
+<aside id="panel" class="glass">
+ <nav id="rail" role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="layers" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg><span>Layers</span></button>
+  <button role="tab" data-tab="districts" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Districts</span></button>
+  <button role="tab" data-tab="tools" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>Analyse</span></button>
+  <button role="tab" data-tab="mydata" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>My data</span></button>
+  <button role="tab" data-tab="learn" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM7 9v5c0 2 2.5 3.5 5 3.5s5-1.5 5-3.5V9"/></svg><span>Learn</span></button>
+  <button role="tab" data-tab="sources" aria-selected="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Sources</span></button>
+  <button id="collapse" aria-label="Hide the side panel" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+ </nav>
+ <div id="panes">
   <section class="tab" id="tab-layers">
-   <h2>Fly anywhere, then switch on layers</h2>
-   <p class="lead">Drag to move, right-drag (or two fingers) to tilt and turn. Keyboard: W A S D to fly, Q E to turn, R F to tilt.</p>
+   <div class="head"><h2>Layers</h2><span class="count" id="onCount">0 on</span></div>
+   <div class="filter"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="lf" type="search" placeholder="Filter layers: road, flood, school…" aria-label="Filter layers"></div>
+   <div class="chips" id="srcChips">
+    <button data-s="all" aria-pressed="true">All</button><button data-s="gov" aria-pressed="false">Government</button><button data-s="osm" aria-pressed="false">OpenStreetMap</button><button data-s="sat" aria-pressed="false">Satellite & models</button><button data-s="on" aria-pressed="false">On now</button>
+   </div>
+   <div id="layerList"></div>
+   <div class="btns"><button class="btn ghost sm" id="clearLayers">Switch all off</button><button class="btn ghost sm" id="exportBtn">Save shown data</button></div>
+   <h3 class="sub">Fly to</h3>
    <div class="chips" id="places"></div>
    <div class="btns"><button class="btn sm" id="tourBtn">Take a tour of India</button></div>
-   <div id="layerList"></div>
-   <div class="btns"><button class="btn alt sm" id="clearLayers">Switch all layers off</button><button class="btn alt sm" id="exportBtn">Save shown data (GeoJSON)</button></div>
+   <p class="note">Drag to move. Right-drag or two fingers to tilt and turn. Keys: W A S D fly, Q E turn, R F tilt.</p>
   </section>
   <section class="tab" id="tab-districts" hidden>
-   <h2>How is each district doing?</h2>
-   <p class="lead">Government of India's National Family Health Survey (NFHS-5, 2019-21) for 641 districts. Pick an indicator; the map colours every district.</p>
+   <div class="head"><h2>Districts</h2><span class="count">NFHS-5 · 2019-21</span></div>
+   <p class="lead">How each of 641 districts is doing, from the Government of India's National Family Health Survey.</p>
    <label class="blk">Indicator <select id="indSel"></select></label>
-   <div class="btns"><label class="tgl"><input type="checkbox" id="extrude"> Raise districts in 3D by value</label></div>
+   <label class="tgl"><input type="checkbox" id="extrude" class="sw-in"> Raise districts in 3D by value</label>
    <div id="indLegend"></div>
    <label class="blk">Rank districts in <select id="stSel"><option value="">All India</option></select></label>
    <div id="rankOut"></div>
    <div id="distCard"></div>
   </section>
   <section class="tab" id="tab-tools" hidden>
-   <h2>Analyse the map</h2>
-   <p class="lead">Choose a tool, then click the map. Live government layers that are switched on also report what they hold at that spot.</p>
+   <div class="head"><h2>Analyse</h2></div>
+   <p class="lead">Pick a tool, then click the map. Live government layers that are on also report what they hold at that spot.</p>
    <div class="tools" id="toolBtns">
-    <button data-tool="info" aria-pressed="true"><b>What's here?</b><small>Height, wind, soil, river flow, nearest services, government records</small></button>
-    <button data-tool="radius" aria-pressed="false"><b>Walk radius</b><small>What lies within 500 m, 1 km, 2 km</small></button>
-    <button data-tool="measure" aria-pressed="false"><b>Measure</b><small>Distance along a line you draw</small></button>
-    <button data-tool="flood" aria-pressed="false"><b>Flood what-if</b><small>Which land is lower than a rising river</small></button>
+    <button data-tool="info" aria-pressed="true"><b>What's here?</b><small>Height, wind, soil, river flow, services, records</small></button>
+    <button data-tool="radius" aria-pressed="false"><b>Walk radius</b><small>What lies within 500 m to 5 km</small></button>
+    <button data-tool="measure" aria-pressed="false"><b>Measure</b><small>Distance along a line</small></button>
+    <button data-tool="flood" aria-pressed="false"><b>Flood what-if</b><small>Land lower than a rising river</small></button>
    </div>
    <div id="toolOpts"></div>
    <div id="out"><div class="card"><p class="lead">Click anywhere on the map to see what's there.</p></div></div>
   </section>
   <section class="tab" id="tab-mydata" hidden>
-   <h2>Bring your own data</h2>
+   <div class="head"><h2>My data</h2></div>
    <p class="lead">Add a list of slums, wards, survey points or project sites, then check how far each is from schools, health centres, toilets and bus stops.</p>
    <div class="card">
     <h3>Add a file</h3>
     <p class="note">GeoJSON, KML (Google Earth, Google My Maps) or CSV with latitude and longitude columns. Your file stays on your computer.</p>
-    <input type="file" id="fileIn" accept=".geojson,.json,.kml,.csv,.txt">
+    <label class="drop"><input type="file" id="fileIn" accept=".geojson,.json,.kml,.csv,.txt"><span>Choose a file</span></label>
     <ul class="ulist" id="userList"></ul>
    </div>
    <div class="card">
     <h3>Access check</h3>
-    <p class="note">Switch on the service layers you want (Schools, Health centres, Accessible toilets, Bus stops) and zoom to your area so they load. Distances are straight-line.</p>
+    <p class="note">Switch on the service layers you want and zoom to your area so they load. Distances are straight-line.</p>
     <div class="btns"><label>Flag if farther than <select id="thr"><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option><option value="5000">5 km</option></select></label></div>
     <div class="btns"><button class="btn" id="runAccess">Run access check</button></div>
     <div id="accessOut"></div>
@@ -80,17 +90,17 @@
   </section>
   <section class="tab" id="tab-learn" hidden></section>
   <section class="tab" id="tab-sources" hidden></section>
- </aside>
- <main>
-  <div id="map" role="application" aria-label="3D map of India"></div>
-  <div id="viewbar">
-   <div class="seg" id="styleBar"></div>
-   <div class="seg"><button id="t3d" aria-pressed="true">3D terrain</button><button id="tglobe" aria-pressed="true">Globe</button></div>
-  </div>
-  <div id="banner" hidden></div>
-  <div id="toast" role="status"></div>
- </main>
+ </div>
+</aside>
+
+<div id="viewbar">
+ <div class="seg glass" id="styleBar"></div>
+ <div class="seg glass"><button id="t3d" aria-pressed="true">3D terrain</button><button id="tglobe" aria-pressed="true">Globe</button></div>
 </div>
+<div id="hud" class="glass" aria-live="off"><span id="hudLL">–</span><span id="hudZ">–</span></div>
+<div id="banner" class="glass" hidden></div>
+<div id="toast" role="status"></div>
+
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
